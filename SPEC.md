@@ -1,61 +1,110 @@
-# <Project name>
 
-<!-- Exercise 2. Write the non-goals first. Every acceptance criterion must be checkable in under a minute.
-     Keep these headings exactly as they are: the self-checks look for them by name.
-     The full target is on the course site under Resources → The course project. -->
+
+# Lab Booking
 
 ## Project option
-<!-- One line: lab booking, study groups, club events, or the own project the lecturer approved. -->
+
+Lab booking.
 
 ## Goals
 
+- Students can view the available laboratories and their workstations.
+- Students can check workstation availability for a selected date and time, book an available workstation, and cancel their own bookings.
+- Staff can manage laboratories and workstations and view bookings.
+
 ## Non-goals
+
+- The application will not process payments or charge booking fees.
+- The application will not send email or SMS notifications.
+- The application will not support recurring bookings.
+- The application will not automatically assign workstations based on student preferences.
 
 ## Constraints
 
+- The application must use Node.js, Express, SQLite, and plain HTML, CSS, and JavaScript.
+- User passwords must be stored as secure hashes, never as plain text.
+- The application must use a relational database and expose a REST API.
+
 ## The model feature
-<!-- Which model, which modality, and what it does for a user.
-     Name three things or the check fails: the input it receives, the output it produces,
-     and what happens when the model is slow, rate-limited or wrong. -->
-- Model:
-- Input:
-- Output:
-- When it fails:
+
+- Model: Google Gemini API, using a text-based language model.
+- Input: A student's question about laboratory availability, opening hours, or how to use the booking system.
+- Output: A concise answer based on the laboratory and workstation information available to the application.
+- When it fails: Show a friendly message explaining that the assistant is temporarily unavailable. Normal booking functionality must continue working, and the assistant must never invent workstation availability information.
 
 ## Auth
-<!-- Local sign-in plus at least one provider. Say how an account signing in both ways stays one account. -->
-- Local:
-- Provider:
-- Linking:
+
+- Local: Users can register and sign in using an email address and password. Passwords are stored using a secure password-hashing algorithm.
+- Provider: Google OAuth 2.0 sign-in.
+- Linking: A user can link Google sign-in to an existing local account only after verifying control of both identities. Accounts must never be merged based only on an unverified email address.
 
 ## MCP tools
-<!-- At least three tools your own MCP server exposes over this project's data.
-     Each tool calls the same service functions the HTTP API calls, so the same rules apply.
-     A description shorter than 20 characters is not a description. -->
+
 | Tool | What it does | Who may call it |
 | --- | --- | --- |
-|  |  |  |
+| list_labs | Returns the laboratories and their workstations stored in the database. | Signed-in students and staff |
+| list_available_workstations | Returns workstations available for a requested date and time. | Signed-in students and staff |
+| list_my_bookings | Returns the bookings belonging to the authenticated user. | Signed-in users |
 
 ## UI
-<!-- Stack, and the three or more screens. The graded checklist lives in docs/UI.md. -->
+
+Stack: Node.js and Express serve plain HTML, CSS, and JavaScript pages. SQLite is used for persistent relational data.
+
+Screens:
+- Sign-in and registration screen.
+- Workstation list screen showing laboratories and workstation availability.
+- My bookings screen showing the user's bookings and cancellation options.
+- Staff management screen for managing laboratories, workstations, and bookings.
 
 ## Architecture
+
 <!-- Exercise 3. One request traced through every layer, naming the file for each one,
      plus one place where your own code does not match this layering. -->
 
 ## Acceptance criteria
-<!-- Every criterion carries an id. A test proves it by naming that id in its title, for example
-     test('AC-3 a booking that overlaps another is refused with 409', ...).
-     Say who acts, what they see, and what must be true in the database. -->
-- [AC-1] <example> A member who signs up for an event with no free places sees "This event is full", and no new row appears in `registrations`.
 
-### Slice 1: sign-in and <list screen>
+- [AC-1] A student can register with an email address and password, and the password is stored as a secure hash in the database.
+- [AC-2] A student who signs in successfully can view the list of laboratories and their workstations retrieved from the database.
+- [AC-3] A student can select a date and time and see which workstations are available during that period.
+- [AC-4] A student can book an available workstation, and the booking is saved in the database with the correct student, workstation, and time.
+- [AC-5] A student can cancel their own booking, and the booking is marked as cancelled or removed from the database.
+- [AC-6] The system refuses a booking that overlaps an existing booking for the same workstation.
+- [AC-7] Staff can add a laboratory and a workstation, and the new records appear in the database.
+- [AC-8] Staff can view bookings for their laboratories and workstations.
+- [AC-9] A user who is not signed in cannot access the protected workstation list.
+
+### Slice 1: sign-in and workstation list
+
+- [AC-10] A user can sign in using a seeded email address and password, and the credentials are verified against the stored password hash.
+- [AC-11] After signing in successfully, the user sees the workstation list containing the seeded workstation records retrieved from the SQLite database.
+- [AC-12] A user who is not signed in is redirected to the sign-in screen when attempting to open the protected workstation list.
 
 ## Traceability
-<!-- Filled in from Exercise 3 onward: each AC id, and the test that names it. -->
+
 | Criterion | Test |
 | --- | --- |
-| AC-1 |  |
+| AC-1 | |
+| AC-2 | |
+| AC-3 | |
+| AC-4 | |
+| AC-5 | |
+| AC-6 | |
+| AC-7 | |
+| AC-8 | |
+| AC-9 | |
+| AC-10 | |
+| AC-11 | |
+| AC-12 | |
 
-## Spec vs result
-<!-- After the agent builds the slice: which criteria passed, which it missed or reinterpreted, and what you changed in this spec because of it. -->
+## Spec vs Result
+
+### Slice 1 verification
+
+- AC-10: Passed. Seeded student login works with valid credentials. Automated tests also confirmed that incorrect passwords and unknown email addresses are rejected.
+- AC-11: Passed. After login, the browser displayed Main Computer Lab and Workstation 1. Automated test passed.
+- AC-12: Passed. An unauthenticated request to GET /workstations returned HTTP 302 and redirected to /login. Automated test passed.
+- Database persistence: Passed. Deleting Workstation 1 directly from SQLite caused it to disappear after refreshing the workstation page. Restoring the database backup brought it back.
+
+### Specification change
+
+The initial specification did not explicitly require a browser-rendered workstation page or a redirect to the login screen. During implementation, these behaviours were made explicit for Slice 1 to ensure that the acceptance criteria could be verified through the browser.

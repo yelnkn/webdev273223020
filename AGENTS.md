@@ -49,6 +49,8 @@ A route handler reads the request and turns a result into a status code. A servi
 - A test is evidence. Changing a test so the code passes destroys the evidence.
 
 ## Always ask before
+- every file edit, including source code, tests, documentation, and configuration
+- every shell command, including tests, builds, Git commands, and scripts
 - deleting files or folders
 - editing a migration that has already run
 - installing or removing dependencies

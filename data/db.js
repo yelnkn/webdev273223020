@@ -2,9 +2,8 @@ const sqlite3 = require('sqlite3').verbose();
 const bcrypt = require('bcrypt');
 const path = require('path');
 
-const dbPath = process.env.DB_PATH || path.join(__dirname, '../database.sqlite');
-
 function getDb() {
+  const dbPath = process.env.DB_PATH || path.join(__dirname, '../database.sqlite');
   return new Promise((resolve, reject) => {
     const db = new sqlite3.Database(dbPath, (err) => {
       if (err) {
@@ -68,6 +67,18 @@ async function initDb() {
         name TEXT NOT NULL,
         FOREIGN KEY (lab_id) REFERENCES labs(id),
         UNIQUE(lab_id, name)
+      )
+    `);
+
+    await run(db, `
+      CREATE TABLE IF NOT EXISTS bookings (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        workstation_id INTEGER NOT NULL,
+        start_time TEXT NOT NULL,
+        end_time TEXT NOT NULL,
+        FOREIGN KEY (user_id) REFERENCES users(id),
+        FOREIGN KEY (workstation_id) REFERENCES workstations(id)
       )
     `);
 

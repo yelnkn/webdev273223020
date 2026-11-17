@@ -37,4 +37,26 @@ async function getLabsWithWorkstations() {
   }
 }
 
-module.exports = { getLabsWithWorkstations };
+async function getWorkstationById(workstationId) {
+  let connection;
+  try {
+    connection = await db.getDb();
+    return await db.get(connection, 'SELECT * FROM workstations WHERE id = ?', [workstationId]);
+  } catch (error) {
+    throw error;
+  } finally {
+    if (connection) {
+      await new Promise((resolve, reject) => {
+        connection.close((err) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      });
+    }
+  }
+}
+
+module.exports = {
+  getLabsWithWorkstations,
+  getWorkstationById
+};

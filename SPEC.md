@@ -79,6 +79,25 @@ Screens:
 - [AC-11] After signing in successfully, the user sees the workstation list containing the seeded workstation records retrieved from the SQLite database.
 - [AC-12] A user who is not signed in is redirected to the sign-in screen when attempting to open the protected workstation list.
 
+### Slice 2: Workstation Booking
+
+- [AC-13] An authenticated user can book an existing workstation by providing an actual start time and end time.
+- [AC-14] Booking times must be valid ISO 8601 timestamps with timezone information.
+- [AC-15] The end time of a booking must be later than the start time.
+- [AC-16] All new bookings must be in the future.
+- [AC-17] The system refuses bookings that overlap for the same workstation; intervals are [start, end).
+- [AC-18] Successful booking creation returns HTTP 201 Created.
+- [AC-19] Providing invalid or missing timestamps, an end time that is not later than the start time, or a booking start time that is not in the future returns HTTP 400 Bad Request.
+- [AC-20] Attempting to book a workstation during a conflicting time returns HTTP 409 Conflict.
+- [AC-21] An unauthenticated user attempting to book a workstation receives HTTP 401 Unauthorized.
+- [AC-22] An authenticated user can view a list of their own bookings.
+- [AC-23] An authenticated user can cancel their own booking.
+- [AC-24] Attempting to cancel another user's booking returns HTTP 403 Forbidden.
+- [AC-25] Attempting to cancel a nonexistent booking returns HTTP 404 Not Found.
+- [AC-26] An unauthenticated user attempting to cancel a booking receives HTTP 401 Unauthorized.
+- [AC-27] Successful cancellation of a booking returns HTTP 204 No Content.
+- [AC-28] The UI allows an authenticated user to create and cancel bookings, and displays loading, empty, and error states.
+
 ## Traceability
 
 | Criterion | Test |
@@ -95,6 +114,22 @@ Screens:
 | AC-10 | |
 | AC-11 | |
 | AC-12 | |
+| AC-13 | |
+| AC-14 | |
+| AC-15 | |
+| AC-16 | |
+| AC-17 | |
+| AC-18 | |
+| AC-19 | |
+| AC-20 | |
+| AC-21 | |
+| AC-22 | |
+| AC-23 | |
+| AC-24 | |
+| AC-25 | |
+| AC-26 | |
+| AC-27 | |
+| AC-28 | |
 
 ## Spec vs Result
 

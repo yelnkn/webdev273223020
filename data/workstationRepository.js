@@ -41,7 +41,8 @@ async function getWorkstationById(workstationId) {
   let connection;
   try {
     connection = await db.getDb();
-    return await db.get(connection, 'SELECT * FROM workstations WHERE id = ?', [workstationId]);
+    const result = await db.get(connection, 'SELECT * FROM workstations WHERE id = ?', [workstationId]);
+    return result || null;
   } catch (error) {
     throw error;
   } finally {

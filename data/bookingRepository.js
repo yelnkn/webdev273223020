@@ -1,13 +1,17 @@
 const db = require('./db');
 
 async function getOverlappingBookings(conn, workstationId, startTime, endTime) {
-  return await db.all(
-    conn,
-    'SELECT * FROM bookings WHERE workstation_id = ? AND start_time < ? AND end_time > ?',
-    [workstationId, endTime, startTime]
-  );
+  return await new Promise((resolve, reject) => {
+    conn.all(
+      'SELECT * FROM bookings WHERE workstation_id = ? AND start_time < ? AND end_time > ?',
+      [workstationId, endTime, startTime],
+      (error, rows) => {
+        if (error) reject(error);
+        else resolve(rows);
+      }
+    );
+  });
 }
-
 async function createBooking({ userId, workstationId, startTime, endTime }) {
   let conn;
   try {
@@ -61,16 +65,21 @@ async function getBookingsByUser(userId) {
   let conn;
   try {
     conn = await db.getDb();
-    return await db.all(conn, 'SELECT * FROM bookings WHERE user_id = ?', [userId]);
-  } catch (error) {
-    throw error;
+
+    return await new Promise((resolve, reject) => {
+      conn.all(
+        'SELECT * FROM bookings WHERE user_id = ?',
+        [userId],
+        (error, rows) => {
+          if (error) reject(error);
+          else resolve(rows);
+        }
+      );
+    });
   } finally {
     if (conn) {
       await new Promise((resolve, reject) => {
-        conn.close((err) => {
-          if (err) reject(err);
-          else resolve();
-        });
+        conn.close(err => err ? reject(err) : resolve());
       });
     }
   }

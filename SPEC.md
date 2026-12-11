@@ -58,8 +58,26 @@ Screens:
 
 ## Architecture
 
-<!-- Exercise 3. One request traced through every layer, naming the file for each one,
-     plus one place where your own code does not match this layering. -->
+A booking request follows these layers:
+
+1. app.js
+   Configures Express, middleware, sessions and routes.
+
+2. routes/bookingRoutes.js
+   Receives HTTP requests, checks authentication and calls the service.
+
+3. services/bookingService.js
+   Validates booking data, checks workstation existence,
+   verifies ownership and applies booking rules.
+
+4. data/bookingRepository.js
+   Performs database operations for creating, retrieving
+   and deleting bookings.
+
+5. data/db.js
+   Manages the SQLite database connection and initialization.
+
+The workstation page HTML is generated directly inside routes/workstationRoutes.js rather than using separate view files. This is one place where the implementation does not fully separate presentation from routing.
 
 ## Acceptance criteria
 
@@ -102,34 +120,16 @@ Screens:
 
 | Criterion | Test |
 | --- | --- |
-| AC-1 | |
-| AC-2 | |
-| AC-3 | |
-| AC-4 | |
-| AC-5 | |
-| AC-6 | |
-| AC-7 | |
-| AC-8 | |
-| AC-9 | |
-| AC-10 | |
-| AC-11 | |
-| AC-12 | |
-| AC-13 | |
-| AC-14 | |
-| AC-15 | |
-| AC-16 | |
-| AC-17 | |
-| AC-18 | |
-| AC-19 | |
-| AC-20 | |
-| AC-21 | |
-| AC-22 | |
-| AC-23 | |
-| AC-24 | |
-| AC-25 | |
-| AC-26 | |
-| AC-27 | |
-| AC-28 | |
+| AC-1 to AC-9 | Original project requirements; not part of Exercise 3 verification |
+| AC-10 | tests/ac10_auth.test.js |
+| AC-11, AC-12 | tests/ac11_ac12_workstations.test.js |
+| AC-13 to AC-20 | tests/bookingService.test.js, tests/bookingRoutes.test.js |
+| AC-21 | tests/bookingRoutes.test.js |
+| AC-22, AC-23 | tests/bookingService.test.js, tests/bookingRoutes.test.js |
+| AC-24, AC-25 | tests/bookingService.test.js, tests/bookingRoutes.test.js |
+| AC-26 | tests/bookingRoutes.test.js |
+| AC-27 | tests/bookingService.test.js, tests/bookingRoutes.test.js |
+| AC-28 | Manual browser verification |
 
 ## Spec vs Result
 

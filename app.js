@@ -1,18 +1,31 @@
 
+require('dotenv').config();
+
 const express = require('express');
 const session = require('express-session');
 const authRoutes = require('./routes/authRoutes');
 const workstationRoutes = require('./routes/workstationRoutes');
 const bookingRoutes = require('./routes/bookingRoutes');
+const { pool } = require('./data/db');
 
 if (!process.env.SESSION_SECRET) {
-  throw new Error('SESSION_SECRET environment variable is required');
+  throw new Error('missing SESSION_SECRET: see .env.example');
 }
 
 const app = express();
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+
+app.get('/health', async (req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    res.status(200).json({ status: 'ok', db: 'ok' });
+  } catch (error) {
+    console.error('Health check database failure:', error.message);
+    res.status(503).json({ status: 'error', db: 'down' });
+  }
+});
 
 app.use(session({
   secret: process.env.SESSION_SECRET,
@@ -24,5 +37,25 @@ app.use(session({
 app.use('/', authRoutes);
 app.use('/', workstationRoutes);
 app.use('/', bookingRoutes);
+
+// Handle unknown routes.
+app.use((req, res) => {
+  res.status(404).send('Not Found');
+});
+
+// Central error handler.
+app.use((error, req, res, next) => {
+  console.error('Application error:', error.message);
+
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  if (error instanceof SyntaxError && error.status === 400 && 'body' in error) {
+    return res.status(400).send('Bad Request');
+  }
+
+  return res.status(500).send('Internal Server Error');
+});
 
 module.exports = app;

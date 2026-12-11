@@ -1,24 +1,31 @@
-const path = require('path');
-const os = require('os');
-const fs = require('fs');
 
-const tempDbPath = path.join(os.tmpdir(), `test-db-${Date.now()}-${Math.random().toString(36).substring(7)}.sqlite`);
-process.env.DB_PATH = tempDbPath;
+process.env.NODE_ENV = 'test';
 process.env.SESSION_SECRET = 'test-session-secret';
 
 const { test, before, after } = require('node:test');
-const assert = require('node:assert');
+const assert = require('node:assert/strict');
+
 const authService = require('../services/authService');
-const { initDb } = require('../data/db');
+const db = require('../data/db');
 
 before(async () => {
-  await initDb();
+  await db.initDb();
+
+  const connection = await db.getDb();
+
+  try {
+    await connection.query(
+      'TRUNCATE TABLE bookings, workstations, labs, users RESTART IDENTITY CASCADE'
+    );
+  } finally {
+    connection.release();
+  }
+
+  await db.initDb();
 });
 
-after(() => {
-  if (fs.existsSync(tempDbPath)) {
-    fs.unlinkSync(tempDbPath);
-  }
+after(async () => {
+  await db.pool.end();
 });
 
 test('[AC-10] A user can sign in using a seeded email address and password', async () => {

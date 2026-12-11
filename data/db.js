@@ -1,124 +1,125 @@
-const sqlite3 = require('sqlite3').verbose();
+
+require('dotenv').config();
+
+const { Pool } = require('pg');
 const bcrypt = require('bcrypt');
-const path = require('path');
 
-function getDb() {
-  const dbPath = process.env.DB_PATH || path.join(__dirname, '../database.sqlite');
-  return new Promise((resolve, reject) => {
-    const db = new sqlite3.Database(dbPath, (err) => {
-      if (err) {
-        return reject(err);
-      }
-    });
+const connectionString = process.env.NODE_ENV === 'test'
+  ? process.env.TEST_DATABASE_URL
+  : process.env.DATABASE_URL;
 
-    db.run('PRAGMA foreign_keys = ON;', (err) => {
-      if (err) {
-        db.close(() => {
-          reject(err);
-        });
-        return;
-      }
-      resolve(db);
-    });
-  });
+if (!connectionString) {
+  throw new Error(
+    process.env.NODE_ENV === 'test'
+      ? 'missing TEST_DATABASE_URL: see .env.example'
+      : 'missing DATABASE_URL: see .env.example'
+  );
 }
 
-function run(db, sql, params = []) {
-  return new Promise((resolve, reject) => {
-    db.run(sql, params, function (err) {
-      if (err) reject(err);
-      else resolve(this);
-    });
-  });
+const pool = new Pool({
+  connectionString,
+  ssl: { rejectUnauthorized: false }
+});
+
+function toPostgres(sql) {
+  let index = 0;
+  return sql.replace(/\?/g, () => `$${++index}`);
 }
 
-function get(db, sql, params = []) {
-  return new Promise((resolve, reject) => {
-    db.get(sql, params, (err, row) => {
-      if (err) reject(err);
-      else resolve(row);
-    });
-  });
+async function getDb() {
+  return pool.connect();
+}
+
+async function run(db, sql, params = []) {
+  const result = await db.query(toPostgres(sql), params);
+
+  return {
+    ...result,
+    lastID: result.rows[0]?.id,
+    changes: result.rowCount
+  };
+}
+
+async function get(db, sql, params = []) {
+  const result = await db.query(toPostgres(sql), params);
+  return result.rows[0];
+}
+
+async function all(db, sql, params = []) {
+  const result = await db.query(toPostgres(sql), params);
+  return result.rows;
 }
 
 async function initDb() {
   const db = await getDb();
+
   try {
-    await run(db, `
+    await db.query(`
       CREATE TABLE IF NOT EXISTS users (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id SERIAL PRIMARY KEY,
         email TEXT UNIQUE NOT NULL,
         password_hash TEXT NOT NULL,
         role TEXT NOT NULL
-      )
-    `);
-
-    await run(db, `
-      CREATE TABLE IF NOT EXISTS labs (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        name TEXT UNIQUE NOT NULL
-      )
-    `);
-
-    await run(db, `
-      CREATE TABLE IF NOT EXISTS workstations (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        lab_id INTEGER NOT NULL,
-        name TEXT NOT NULL,
-        FOREIGN KEY (lab_id) REFERENCES labs(id),
-        UNIQUE(lab_id, name)
-      )
-    `);
-
-    await run(db, `
-      CREATE TABLE IF NOT EXISTS bookings (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        user_id INTEGER NOT NULL,
-        workstation_id INTEGER NOT NULL,
-        start_time TEXT NOT NULL,
-        end_time TEXT NOT NULL,
-        FOREIGN KEY (user_id) REFERENCES users(id),
-        FOREIGN KEY (workstation_id) REFERENCES workstations(id)
-      )
-    `);
-
-    const studentEmail = 'student@example.com';
-    const studentPassword = 'password123';
-
-    const existingUser = await get(db, `SELECT id FROM users WHERE email = ?`, [studentEmail]);
-    if (!existingUser) {
-      const passwordHash = await bcrypt.hash(studentPassword, 10);
-      await run(db, `INSERT INTO users (email, password_hash, role) VALUES (?, ?, ?)`, [
-        studentEmail,
-        passwordHash,
-        'student'
-      ]);
-    }
-
-    const labName = 'Main Computer Lab';
-    await run(db, `INSERT OR IGNORE INTO labs (name) VALUES (?)`, [labName]);
-
-    const lab = await get(db, `SELECT id FROM labs WHERE name = ?`, [labName]);
-    if (lab) {
-      await run(
-        db,
-        `INSERT OR IGNORE INTO workstations (lab_id, name) VALUES (?, ?)`,
-        [lab.id, 'Workstation 1']
       );
-    }
+
+      CREATE TABLE IF NOT EXISTS labs (
+        id SERIAL PRIMARY KEY,
+        name TEXT UNIQUE NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS workstations (
+        id SERIAL PRIMARY KEY,
+        lab_id INTEGER NOT NULL REFERENCES labs(id),
+        name TEXT NOT NULL,
+        UNIQUE(lab_id, name)
+      );
+
+      CREATE TABLE IF NOT EXISTS bookings (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id),
+        workstation_id INTEGER NOT NULL REFERENCES workstations(id),
+        start_time TIMESTAMPTZ NOT NULL,
+        end_time TIMESTAMPTZ NOT NULL
+      );
+    `);
+
+    const passwordHash = await bcrypt.hash('password123', 10);
+
+    await db.query(
+      `INSERT INTO users (email, password_hash, role)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (email) DO NOTHING`,
+      ['student@example.com', passwordHash, 'student']
+    );
+
+    await db.query(
+      `INSERT INTO labs (name)
+       VALUES ($1)
+       ON CONFLICT (name) DO NOTHING`,
+      ['Main Computer Lab']
+    );
+
+    const lab = await db.query(
+      'SELECT id FROM labs WHERE name = $1',
+      ['Main Computer Lab']
+    );
+
+    await db.query(
+      `INSERT INTO workstations (lab_id, name)
+       VALUES ($1, $2)
+       ON CONFLICT (lab_id, name) DO NOTHING`,
+      [lab.rows[0].id, 'Workstation 1']
+    );
   } finally {
-    await new Promise((resolve, reject) => {
-      db.close((err) => {
-        if (err) reject(err);
-        else resolve();
-      });
-    });
+    db.release();
   }
 }
 
 module.exports = {
+  pool,
   getDb,
   initDb,
   run,
-  get
+  get,
+  all
 };

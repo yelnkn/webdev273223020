@@ -1,58 +1,66 @@
-const path = require('path');
-const os = require('os');
-const fs = require('fs');
 
-const tempDbPath = path.join(os.tmpdir(), `test-db-migration-${Date.now()}-${Math.random().toString(36).substring(7)}.sqlite`);
-process.env.DB_PATH = tempDbPath;
+process.env.NODE_ENV = 'test';
 
 const { test, before, after } = require('node:test');
-const assert = require('node:assert');
-const { initDb, getDb, get } = require('../data/db');
+const assert = require('node:assert/strict');
+const { initDb, getDb, pool } = require('../data/db');
 
 before(async () => {
-  // Ensure database file does not exist before initDb
-  if (fs.existsSync(tempDbPath)) {
-    fs.unlinkSync(tempDbPath);
-  }
-  assert.strictEqual(fs.existsSync(tempDbPath), false);
   await initDb();
 });
 
-after(() => {
-  if (fs.existsSync(tempDbPath)) {
-    fs.unlinkSync(tempDbPath);
-  }
-  delete process.env.DB_PATH;
+after(async () => {
+  await pool.end();
 });
 
 test('[AC-13] Database migration creates bookings table with correct foreign keys on a fresh database', async () => {
-  assert.strictEqual(fs.existsSync(tempDbPath), true);
+  const connection = await getDb();
 
-  const db = await getDb();
   try {
-    // 1. Confirm bookings table exists
-    const tableRow = await get(db, `SELECT name FROM sqlite_master WHERE type='table' AND name='bookings'`);
-    assert.ok(tableRow, 'Bookings table should exist');
-    assert.strictEqual(tableRow.name, 'bookings');
+    // 1. Confirm bookings table exists.
+    const tableResult = await connection.query(`
+      SELECT table_name
+      FROM information_schema.tables
+      WHERE table_schema = 'public'
+        AND table_name = 'bookings'
+    `);
 
-    // 2. Confirm foreign keys reference users(id) and workstations(id)
-    const foreignKeys = await new Promise((resolve, reject) => {
-      db.all(`PRAGMA foreign_key_list(bookings);`, [], (err, rows) => {
-        if (err) reject(err);
-        else resolve(rows);
-      });
-    });
+    assert.equal(tableResult.rows.length, 1);
+    assert.equal(tableResult.rows[0].table_name, 'bookings');
 
-    const referencedTables = foreignKeys.map(fk => fk.table);
-    assert.ok(referencedTables.includes('users'), 'Foreign key should reference users table');
-    assert.ok(referencedTables.includes('workstations'), 'Foreign key should reference workstations table');
+    // 2. Confirm foreign keys reference users(id) and workstations(id).
+    const foreignKeyResult = await connection.query(`
+      SELECT
+        ccu.table_name AS referenced_table,
+        ccu.column_name AS referenced_column
+      FROM information_schema.table_constraints AS tc
+      JOIN information_schema.key_column_usage AS kcu
+        ON tc.constraint_name = kcu.constraint_name
+        AND tc.constraint_schema = kcu.constraint_schema
+      JOIN information_schema.constraint_column_usage AS ccu
+        ON ccu.constraint_name = tc.constraint_name
+        AND ccu.constraint_schema = tc.constraint_schema
+      WHERE tc.constraint_type = 'FOREIGN KEY'
+        AND tc.table_schema = 'public'
+        AND tc.table_name = 'bookings'
+    `);
 
-    const userFk = foreignKeys.find(fk => fk.table === 'users');
-    const workstationFk = foreignKeys.find(fk => fk.table === 'workstations');
+    const foreignKeys = foreignKeyResult.rows;
 
-    assert.strictEqual(userFk.to, 'id');
-    assert.strictEqual(workstationFk.to, 'id');
+    const userFk = foreignKeys.find(
+      (fk) => fk.referenced_table === 'users'
+    );
+
+    const workstationFk = foreignKeys.find(
+      (fk) => fk.referenced_table === 'workstations'
+    );
+
+    assert.ok(userFk, 'Foreign key should reference users table');
+    assert.ok(workstationFk, 'Foreign key should reference workstations table');
+
+    assert.equal(userFk.referenced_column, 'id');
+    assert.equal(workstationFk.referenced_column, 'id');
   } finally {
-    await new Promise((resolve, reject) => db.close(resolve));
+    connection.release();
   }
 });

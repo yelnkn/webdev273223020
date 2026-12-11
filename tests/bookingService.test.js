@@ -1,33 +1,32 @@
 
-const path = require('node:path');
-const os = require('node:os');
-const fs = require('node:fs');
+process.env.NODE_ENV = 'test';
+
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-
-const tempDbPath = path.join(
-  os.tmpdir(),
-  `booking-service-${Date.now()}-${Math.random().toString(36).slice(2)}.sqlite`
-);
-
-process.env.DB_PATH = tempDbPath;
 
 const db = require('../data/db');
 const bookingService = require('../services/bookingService');
 
 before(async () => {
   await db.initDb();
-});
 
-after(() => {
-  for (const suffix of ['', '-wal', '-shm']) {
-    const file = tempDbPath + suffix;
-    if (fs.existsSync(file)) {
-      fs.unlinkSync(file);
-    }
+  // Start this test suite with a clean Neon test database.
+  const connection = await db.getDb();
+
+  try {
+    await connection.query(
+      'TRUNCATE TABLE bookings, workstations, labs, users RESTART IDENTITY CASCADE'
+    );
+  } finally {
+    connection.release();
   }
 
-  delete process.env.DB_PATH;
+  // Recreate the demo user, lab and workstation.
+  await db.initDb();
+});
+
+after(async () => {
+  await db.pool.end();
 });
 
 function futureTime(hoursAhead) {
@@ -72,15 +71,13 @@ async function createSecondUser() {
 
     const result = await db.run(
       connection,
-      'INSERT INTO users (email, password_hash, role) VALUES (?, ?, ?)',
+      'INSERT INTO users (email, password_hash, role) VALUES (?, ?, ?) RETURNING id',
       [email, 'test-hash', 'student']
     );
 
     return result.lastID;
   } finally {
-    await new Promise((resolve, reject) => {
-      connection.close((error) => error ? reject(error) : resolve());
-    });
+    connection.release();
   }
 }
 
@@ -340,5 +337,47 @@ test('[AC-25] Returns NOT_FOUND when cancelling a nonexistent booking', async ()
       userId: 1
     }),
     'NOT_FOUND'
+  );
+});
+// Additional validation tests for full service coverage.
+
+test('Rejects a non-string timestamp', async () => {
+  await expectError(
+    () => bookingService.createBooking({
+      userId: 1,
+      workstationId: 1,
+      startTime: 12345,
+      endTime: futureTime(400)
+    }),
+    'INVALID_INPUT'
+  );
+});
+
+test('Rejects an invalid timestamp that cannot be parsed', async () => {
+  await expectError(
+    () => bookingService.createBooking({
+      userId: 1,
+      workstationId: 1,
+      startTime: '2027-01-10T25:00:00Z',
+      endTime: '2027-01-10T26:00:00Z'
+    }),
+    'INVALID_INPUT'
+  );
+});
+
+test('Rejects listing bookings without a user ID', async () => {
+  await expectError(
+    () => bookingService.listUserBookings(null),
+    'INVALID_INPUT'
+  );
+});
+
+test('Rejects cancellation without a user ID or booking ID', async () => {
+  await expectError(
+    () => bookingService.cancelBooking({
+      bookingId: 1,
+      userId: null
+    }),
+    'INVALID_INPUT'
   );
 });

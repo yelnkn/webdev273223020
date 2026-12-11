@@ -1,28 +1,32 @@
 
-const path = require('path');
-const os = require('os');
-const fs = require('fs');
-const http = require('http');
-
-const tempDbPath = path.join(
-  os.tmpdir(),
-  `test-db-bookings-${Date.now()}-${Math.random().toString(36).substring(7)}.sqlite`
-);
-
-process.env.DB_PATH = tempDbPath;
+process.env.NODE_ENV = 'test';
 process.env.SESSION_SECRET = 'test-booking-session-secret';
 
+const http = require('http');
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+
 const app = require('../app');
-const { initDb } = require('../data/db');
+const db = require('../data/db');
 
 let server;
 let baseUrl;
 let cookie;
 
 before(async () => {
-  await initDb();
+  await db.initDb();
+
+  const connection = await db.getDb();
+
+  try {
+    await connection.query(
+      'TRUNCATE TABLE bookings, workstations, labs, users RESTART IDENTITY CASCADE'
+    );
+  } finally {
+    connection.release();
+  }
+
+  await db.initDb();
 
   await new Promise((resolve) => {
     server = http.createServer(app);
@@ -54,13 +58,44 @@ after(async () => {
     await new Promise((resolve) => server.close(resolve));
   }
 
-  for (const suffix of ['', '-wal', '-shm']) {
-    const file = tempDbPath + suffix;
-    if (fs.existsSync(file)) {
-      fs.unlinkSync(file);
-    }
-  }
+  await db.pool.end();
 });
+
+// Authentication route tests.
+
+test('[AC-10] GET /login renders the login page', async () => {
+  const res = await fetch(`${baseUrl}/login`);
+
+  assert.equal(res.status, 200);
+
+  const html = await res.text();
+  assert.ok(html.includes('<html'));
+  assert.ok(html.includes('CampusLab'));
+});
+
+test('[AC-10] Login rejects missing credentials', async () => {
+  const res = await fetch(`${baseUrl}/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({})
+  });
+
+  assert.equal(res.status, 400);
+});
+
+test('[AC-10] Login rejects invalid credentials', async () => {
+  const res = await fetch(`${baseUrl}/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: 'student@example.com',
+      password: 'wrongpassword'
+    })
+  });
+
+  assert.equal(res.status, 401);
+});
+
 
 test('[AC-21] Unauthenticated users cannot access bookings', async () => {
   const res = await fetch(`${baseUrl}/bookings`);

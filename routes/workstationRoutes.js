@@ -3,8 +3,8 @@ const express = require('express');
 const router = express.Router();
 const workstationService = require('../services/workstationService');
 
-function escapeHtml(str) {
-  return String(str)
+function escapeHtml(value) {
+  return String(value)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -20,202 +20,995 @@ router.get('/workstations', async (req, res) => {
   try {
     const labs = await workstationService.listLabsAndWorkstations();
 
+    const totalWorkstations = labs.reduce(
+      (total, lab) => total + lab.workstations.length,
+      0
+    );
+
+    let workstationCards = '';
     let workstationOptions = '';
-    let workstationList = '';
 
     for (const lab of labs) {
-      workstationList += `<li><strong>${escapeHtml(lab.name)}</strong><ul>`;
+      let cards = '';
 
-      for (const ws of lab.workstations) {
+      for (const workstation of lab.workstations) {
+        cards += `
+          <article class="workstation-card">
+            <div class="workstation-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="13" rx="2"/>
+                <path d="M8 21h8M12 17v4"/>
+              </svg>
+            </div>
+            <div class="workstation-info">
+              <h4>${escapeHtml(workstation.name)}</h4>
+              <p>Booking requests checked automatically</p>
+            </div>
+            <span class="status-tag">Bookable</span>
+            <button
+              class="select-workstation"
+              type="button"
+              data-workstation="${escapeHtml(workstation.id)}"
+            >
+              Select
+            </button>
+          </article>`;
+
         workstationOptions += `
-          <option value="${ws.id}">
-            ${escapeHtml(lab.name)} - ${escapeHtml(ws.name)}
+          <option value="${escapeHtml(workstation.id)}">
+            ${escapeHtml(lab.name)} — ${escapeHtml(workstation.name)}
           </option>`;
-
-        workstationList += `<li>${escapeHtml(ws.name)}</li>`;
       }
 
-      workstationList += '</ul></li>';
+      workstationCards += `
+        <section class="lab-card">
+          <div class="lab-heading">
+            <div class="lab-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 21V5l8-3 8 3v16"/>
+                <path d="M9 21v-5h6v5M8 8h.01M16 8h.01M8 12h.01M16 12h.01"/>
+              </svg>
+            </div>
+            <div>
+              <h3>${escapeHtml(lab.name)}</h3>
+              <p>${lab.workstations.length} workstation${lab.workstations.length === 1 ? '' : 's'}</p>
+            </div>
+          </div>
+          <div class="workstation-list">
+            ${cards || '<p class="empty-note">No workstations in this laboratory yet.</p>'}
+          </div>
+        </section>`;
     }
+
+    if (labs.length === 0) {
+      workstationCards = `
+        <div class="empty-panel">
+          <div class="empty-icon">⌂</div>
+          <h3>No laboratories available</h3>
+          <p>There are currently no laboratories registered in the system.</p>
+        </div>`;
+    }
+
+    if (totalWorkstations === 0) {
+      workstationOptions = '<option value="">No workstations available</option>';
+    }
+
+    const userEmail = escapeHtml(req.session.user.email || 'Student');
+    const firstName = escapeHtml(
+      (req.session.user.email || 'Student').split('@')[0]
+    );
 
     const html = `<!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Workstation Booking</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14263d">
+  <title>Dashboard | CampusLab</title>
+
   <style>
-    body {
-      font-family: Arial, sans-serif;
-      max-width: 800px;
-      margin: 40px auto;
-      padding: 0 20px;
-      background: #f5f5f5;
+    :root {
+      --navy: #14263d;
+      --navy-light: #203b59;
+      --teal: #27877e;
+      --teal-dark: #1d6c65;
+      --background: #f3f5f7;
+      --surface: #ffffff;
+      --text: #202c3b;
+      --muted: #718096;
+      --border: #e1e6eb;
+      --green: #23845c;
+      --green-bg: #e8f5ee;
+      --red: #b84242;
+      --shadow: 0 5px 20px rgb(20 38 61 / 5%);
     }
 
-    section {
-      background: white;
-      padding: 20px;
-      margin-bottom: 20px;
-      border-radius: 8px;
-    }
-
-    input, select, button {
-      display: block;
-      width: 100%;
+    * {
       box-sizing: border-box;
-      padding: 10px;
-      margin: 10px 0;
     }
 
-    button {
-      background: #2563eb;
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--text);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      line-height: 1.6;
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    .navbar {
+      min-height: 72px;
+      padding: 0 max(5%, calc((100% - 1200px) / 2));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      background: var(--navy);
       color: white;
-      border: none;
-      border-radius: 5px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      color: white;
+      text-decoration: none;
+      font-size: 1.25rem;
+      font-weight: 750;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-mark {
+      width: 37px;
+      height: 37px;
+      display: grid;
+      place-items: center;
+      background: var(--teal);
+      border-radius: 9px;
+    }
+
+    .brand-mark svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .nav-user {
+      color: #d3dce6;
+      font-size: 0.88rem;
+    }
+
+    .logout-button {
+      padding: 9px 16px;
+      color: white;
+      background: transparent;
+      border: 1px solid #63758a;
+      border-radius: 7px;
       cursor: pointer;
     }
 
-    button:hover {
-      background: #1d4ed8;
+    .logout-button:hover {
+      background: var(--navy-light);
     }
 
-    .cancel {
-      background: #dc2626;
-      width: auto;
+    main {
+      width: min(1120px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 42px 0 65px;
+    }
+
+    .welcome {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .eyebrow {
+      margin: 0 0 7px;
+      color: var(--teal-dark);
+      font-size: 0.76rem;
+      font-weight: 750;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--navy);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2rem, 4vw, 2.8rem);
+      font-weight: 500;
+      letter-spacing: -0.7px;
+      line-height: 1.2;
+    }
+
+    .welcome-text {
+      margin: 9px 0 0;
+      color: var(--muted);
+    }
+
+    .date-note {
+      color: var(--muted);
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 17px;
+      margin-bottom: 38px;
+    }
+
+    .stat-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 21px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-icon {
+      width: 46px;
+      height: 46px;
+      flex: 0 0 46px;
+      display: grid;
+      place-items: center;
+      color: var(--teal-dark);
+      background: #e5f1ef;
+      border-radius: 11px;
+    }
+
+    .stat-icon svg {
+      width: 23px;
+      height: 23px;
+    }
+
+    .stat-number {
+      color: var(--navy);
+      font-size: 1.65rem;
+      font-weight: 750;
+      line-height: 1.2;
+    }
+
+    .stat-label {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 15px;
+      margin-bottom: 17px;
+    }
+
+    .section-heading h2 {
+      margin: 0;
+      color: var(--navy);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.65rem;
+      font-weight: 500;
+    }
+
+    .section-heading p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .lab-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .lab-card {
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .lab-heading {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 19px 21px;
+      background: #f9fbfc;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .lab-icon {
+      width: 42px;
+      height: 42px;
+      flex: 0 0 42px;
+      display: grid;
+      place-items: center;
+      color: var(--teal-dark);
+      background: #e5f1ef;
+      border-radius: 10px;
+    }
+
+    .lab-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .lab-heading h3 {
+      margin: 0;
+      color: var(--navy);
+      font-size: 1.02rem;
+    }
+
+    .lab-heading p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .workstation-list {
+      padding: 8px 18px;
+    }
+
+    .workstation-card {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 15px 3px;
+      border-bottom: 1px solid #edf0f3;
+    }
+
+    .workstation-card:last-child {
+      border-bottom: none;
+    }
+
+    .workstation-icon {
+      width: 39px;
+      height: 39px;
+      flex: 0 0 39px;
+      display: grid;
+      place-items: center;
+      color: var(--navy-light);
+      background: #edf1f6;
+      border-radius: 9px;
+    }
+
+    .workstation-icon svg {
+      width: 21px;
+      height: 21px;
+    }
+
+    .workstation-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .workstation-info h4 {
+      margin: 0;
+      color: var(--text);
+      font-size: 0.91rem;
+    }
+
+    .workstation-info p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+
+    .status-tag {
+      padding: 4px 8px;
+      color: var(--green);
+      background: var(--green-bg);
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .select-workstation {
+      padding: 7px 11px;
+      color: var(--teal-dark);
+      background: white;
+      border: 1px solid #b7d5d0;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .select-workstation:hover {
+      color: white;
+      background: var(--teal);
+      border-color: var(--teal);
+    }
+
+    .booking-layout {
+      display: grid;
+      grid-template-columns: 1fr 0.9fr;
+      gap: 20px;
+      margin-top: 38px;
+      align-items: start;
+    }
+
+    .panel {
+      padding: 25px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel-heading {
+      margin: 0;
+      color: var(--navy);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.45rem;
+      font-weight: 500;
+    }
+
+    .panel-description {
+      margin: 5px 0 21px;
+      color: var(--muted);
+      font-size: 0.87rem;
+    }
+
+    label {
+      display: block;
+      margin: 16px 0 7px;
+      color: var(--text);
+      font-size: 0.87rem;
+      font-weight: 650;
+    }
+
+    input, select {
+      width: 100%;
+      min-height: 47px;
+      padding: 10px 12px;
+      color: var(--text);
+      background: #fbfcfd;
+      border: 1px solid #d8e0e7;
+      border-radius: 7px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgb(39 135 126 / 12%);
+    }
+
+    .primary-button {
+      width: 100%;
+      min-height: 49px;
+      margin-top: 23px;
+      color: white;
+      background: var(--teal);
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .primary-button:hover {
+      background: var(--teal-dark);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .booking-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .booking-item {
+      padding: 15px;
+      background: #fbfcfd;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+    }
+
+    .booking-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .booking-name {
+      color: var(--navy);
+      font-weight: 700;
+    }
+
+    .booking-date {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.83rem;
+    }
+
+    .booking-time {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .booking-time svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .cancel-button {
+      margin-top: 12px;
+      padding: 7px 12px;
+      color: var(--red);
+      background: white;
+      border: 1px solid #e8caca;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .cancel-button:hover {
+      background: #fff1f1;
     }
 
     .message {
-      margin-top: 10px;
-      font-weight: bold;
+      margin: 14px 0 0;
+      font-size: 0.87rem;
     }
 
-    li {
-      margin: 8px 0;
+    .success {
+      color: var(--green);
+    }
+
+    .error {
+      color: var(--red);
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .empty-panel {
+      padding: 35px 20px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed #cbd5df;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .empty-panel h3 {
+      margin: 10px 0 4px;
+      color: var(--navy);
+    }
+
+    .empty-panel p {
+      margin: 0;
+      font-size: 0.9rem;
+    }
+
+    .empty-icon {
+      font-size: 2rem;
+    }
+
+    .empty-note {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .footer {
+      padding: 20px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+      text-align: center;
+    }
+
+    :focus-visible {
+      outline: 3px solid #d4a84e;
+      outline-offset: 3px;
+    }
+
+    @media (max-width: 800px) {
+      .lab-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .booking-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .stats {
+        gap: 10px;
+      }
+
+      .stat-card {
+        padding: 15px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .navbar {
+        padding: 12px 18px;
+        min-height: 65px;
+      }
+
+      .nav-right {
+        gap: 9px;
+      }
+
+      .nav-user {
+        display: none;
+      }
+
+      main {
+        width: calc(100% - 28px);
+        padding-top: 30px;
+      }
+
+      .welcome {
+        display: block;
+      }
+
+      .date-note {
+        display: block;
+        margin-top: 10px;
+      }
+
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      .stat-card {
+        padding: 13px 16px;
+      }
+
+      .stat-icon {
+        width: 40px;
+        height: 40px;
+        flex-basis: 40px;
+      }
+
+      .section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .panel {
+        padding: 20px;
+      }
+
+      .workstation-card {
+        flex-wrap: wrap;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
+
 <body>
+  <header class="navbar">
+    <a class="brand" href="/workstations">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 5.5c3.5-1.2 6.5-.5 9 1.5v13c-2.5-2-5.5-2.7-9-1.5z"/>
+          <path d="M21 5.5c-3.5-1.2-6.5-.5-9 1.5v13c2.5-2 5.5-2.7 9-1.5z"/>
+        </svg>
+      </span>
+      CampusLab
+    </a>
 
-  <h1>Laboratories and Workstations</h1>
+    <div class="nav-right">
+      <span class="nav-user">${userEmail}</span>
+      <button class="logout-button" id="logoutButton" type="button">
+        Sign out
+      </button>
+    </div>
+  </header>
 
-  <section>
-    <h2>Available Workstations</h2>
-    <ul>${workstationList}</ul>
-  </section>
+  <main>
+    <section class="welcome">
+      <div>
+        <p class="eyebrow">Student workspace</p>
+        <h1>Welcome back, ${firstName}.</h1>
+        <p class="welcome-text">
+          Find your workspace and make the most of your study time.
+        </p>
+      </div>
+      <span class="date-note" id="currentDate"></span>
+    </section>
 
-  <section>
-    <h2>Create a Booking</h2>
+    <section class="stats" aria-label="Laboratory overview">
+      <article class="stat-card">
+        <div class="stat-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 21V5l8-3 8 3v16"/>
+            <path d="M9 21v-5h6v5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="stat-number">${labs.length}</div>
+          <div class="stat-label">Laboratories</div>
+        </div>
+      </article>
 
-    <form id="bookingForm">
-      <label for="workstation">Select workstation</label>
-      <select id="workstation" required>
-        <option value="">Choose a workstation</option>
-        ${workstationOptions}
-      </select>
+      <article class="stat-card">
+        <div class="stat-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="13" rx="2"/>
+            <path d="M8 21h8M12 17v4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="stat-number">${totalWorkstations}</div>
+          <div class="stat-label">Workstations</div>
+        </div>
+      </article>
 
-      <label for="startAt">Start time</label>
-      <input type="datetime-local" id="startAt" required>
+      <article class="stat-card">
+        <div class="stat-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="5" width="18" height="16" rx="2"/>
+            <path d="M16 3v4M8 3v4M3 10h18"/>
+            <path d="m9 15 2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="stat-number" id="bookingCount">—</div>
+          <div class="stat-label">My bookings</div>
+        </div>
+      </article>
+    </section>
 
-      <label for="endAt">End time</label>
-      <input type="datetime-local" id="endAt" required>
+    <section>
+      <div class="section-heading">
+        <div>
+          <h2>Explore laboratories</h2>
+          <p>Choose a workstation for your next study session.</p>
+        </div>
+      </div>
 
-      <button type="submit" id="submitButton">Create Booking</button>
-    </form>
+      <div class="lab-grid">
+        ${workstationCards}
+      </div>
+    </section>
 
-    <p id="bookingMessage" class="message"></p>
-  </section>
+    <section class="booking-layout">
+      <div class="panel" id="bookingPanel">
+        <h2 class="panel-heading">Reserve a workstation</h2>
+        <p class="panel-description">
+          Select your laboratory workstation and preferred time.
+        </p>
 
-  <section>
-    <h2>My Bookings</h2>
-    <p id="loadingMessage">Loading bookings...</p>
-    <ul id="bookingList"></ul>
-    <p id="listMessage"></p>
-  </section>
+        <form id="bookingForm">
+          <label for="workstation">Workstation</label>
+          <select id="workstation" required>
+            <option value="">Choose a workstation</option>
+            ${workstationOptions}
+          </select>
+
+          <label for="startAt">Start date and time</label>
+          <input type="datetime-local" id="startAt" required>
+
+          <label for="endAt">End date and time</label>
+          <input type="datetime-local" id="endAt" required>
+
+          <button type="submit" class="primary-button" id="submitButton"
+            ${totalWorkstations === 0 ? 'disabled' : ''}>
+            Confirm booking
+          </button>
+        </form>
+
+        <p id="bookingMessage" class="message" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-heading">My bookings</h2>
+        <p class="panel-description">
+          Review and manage your reserved study sessions.
+        </p>
+
+        <p id="loadingMessage" class="muted" role="status">
+          Loading your bookings...
+        </p>
+
+        <div class="booking-list" id="bookingList"></div>
+        <p id="listMessage" class="message" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    CampusLab · University Laboratory Booking System
+  </footer>
 
   <script>
     const bookingForm = document.getElementById('bookingForm');
-    const bookingMessage = document.getElementById('bookingMessage');
     const bookingList = document.getElementById('bookingList');
     const loadingMessage = document.getElementById('loadingMessage');
     const listMessage = document.getElementById('listMessage');
+    const bookingMessage = document.getElementById('bookingMessage');
     const submitButton = document.getElementById('submitButton');
+    const bookingCount = document.getElementById('bookingCount');
+    const workstationSelect = document.getElementById('workstation');
+
+    document.getElementById('currentDate').textContent =
+      new Date().toLocaleDateString(undefined, {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+
+    function formatDate(value) {
+      return new Date(value).toLocaleString(undefined, {
+        dateStyle: 'medium',
+        timeStyle: 'short'
+      });
+    }
+
+    function showMessage(element, message, type) {
+      element.textContent = message;
+      element.className = 'message ' + (type || '');
+    }
+
+    function createBookingCard(booking) {
+      const item = document.createElement('article');
+      item.className = 'booking-item';
+
+      const top = document.createElement('div');
+      top.className = 'booking-top';
+
+      const name = document.createElement('span');
+      name.className = 'booking-name';
+      name.textContent = 'Workstation ' + booking.workstation_id;
+
+      const status = document.createElement('span');
+      status.className = 'status-tag';
+      status.textContent = 'Reserved';
+
+      top.append(name, status);
+
+      const date = document.createElement('div');
+      date.className = 'booking-date';
+
+      const time = document.createElement('div');
+      time.className = 'booking-time';
+      time.textContent =
+        formatDate(booking.start_time) + ' – ' +
+        formatDate(booking.end_time);
+
+      date.appendChild(time);
+
+      const cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.className = 'cancel-button';
+      cancel.textContent = 'Cancel booking';
+
+      cancel.addEventListener('click', async () => {
+        cancel.disabled = true;
+        cancel.textContent = 'Cancelling...';
+
+        try {
+          const response = await fetch('/bookings/' + booking.id, {
+            method: 'DELETE'
+          });
+
+          if (!response.ok) {
+            throw new Error('Unable to cancel this booking. Please try again.');
+          }
+
+          showMessage(listMessage, 'Booking cancelled successfully.', 'success');
+          await loadBookings();
+        } catch (error) {
+          showMessage(listMessage, error.message, 'error');
+          cancel.disabled = false;
+          cancel.textContent = 'Cancel booking';
+        }
+      });
+
+      item.append(top, date, cancel);
+      return item;
+    }
 
     async function loadBookings() {
-      loadingMessage.textContent = 'Loading bookings...';
+      loadingMessage.textContent = 'Loading your bookings...';
       bookingList.innerHTML = '';
       listMessage.textContent = '';
+      listMessage.className = 'message';
 
       try {
         const response = await fetch('/bookings');
 
         if (!response.ok) {
-          throw new Error('Could not load bookings');
+          throw new Error('Unable to load your bookings. Please try again.');
         }
 
         const bookings = await response.json();
+
         loadingMessage.textContent = '';
+        bookingCount.textContent = bookings.length;
 
         if (bookings.length === 0) {
-          listMessage.textContent = 'You have no bookings yet.';
+          showMessage(
+            listMessage,
+            'You have no bookings yet. Choose a workstation to get started.',
+            'muted'
+          );
           return;
         }
 
         bookings.forEach(booking => {
-          const item = document.createElement('li');
-
-          item.textContent =
-            'Workstation ' + booking.workstation_id +
-            ' | ' + new Date(booking.start_time).toLocaleString() +
-            ' - ' + new Date(booking.end_time).toLocaleString() + ' ';
-
-          const cancelButton = document.createElement('button');
-          cancelButton.textContent = 'Cancel';
-          cancelButton.className = 'cancel';
-
-          cancelButton.addEventListener('click', async () => {
-            cancelButton.disabled = true;
-
-            try {
-              const response = await fetch('/bookings/' + booking.id, {
-                method: 'DELETE'
-              });
-
-              if (!response.ok) {
-                throw new Error('Could not cancel booking');
-              }
-
-              await loadBookings();
-            } catch (error) {
-              listMessage.textContent = error.message;
-              cancelButton.disabled = false;
-            }
-          });
-
-          item.appendChild(cancelButton);
-          bookingList.appendChild(item);
+          bookingList.appendChild(createBookingCard(booking));
         });
       } catch (error) {
         loadingMessage.textContent = '';
-        listMessage.textContent = error.message;
+        bookingCount.textContent = '—';
+        showMessage(listMessage, error.message, 'error');
       }
     }
 
-    bookingForm.addEventListener('submit', async (event) => {
+    document.querySelectorAll('.select-workstation').forEach(button => {
+      button.addEventListener('click', () => {
+        workstationSelect.value = button.dataset.workstation;
+        document.getElementById('bookingPanel').scrollIntoView({
+          behavior: 'smooth',
+          block: 'center'
+        });
+        workstationSelect.focus();
+      });
+    });
+
+    bookingForm.addEventListener('submit', async event => {
       event.preventDefault();
 
-      bookingMessage.textContent = '';
+      showMessage(bookingMessage, '', '');
       submitButton.disabled = true;
-      submitButton.textContent = 'Creating...';
+      submitButton.textContent = 'Creating booking...';
 
       try {
-        const workstationId =
-          document.getElementById('workstation').value;
+        const workstationId = workstationSelect.value;
+        const startValue = document.getElementById('startAt').value;
+        const endValue = document.getElementById('endAt').value;
 
-        const startAt =
-          new Date(document.getElementById('startAt').value).toISOString();
-
-        const endAt =
-          new Date(document.getElementById('endAt').value).toISOString();
+        const startAt = new Date(startValue).toISOString();
+        const endAt = new Date(endValue).toISOString();
 
         const response = await fetch('/bookings', {
           method: 'POST',
@@ -232,32 +1025,51 @@ router.get('/workstations', async (req, res) => {
         const result = await response.json();
 
         if (!response.ok) {
-          throw new Error(result.error || 'Booking failed');
+          throw new Error(
+            result.error || result.message || 'Booking failed. Please try again.'
+          );
         }
 
-        bookingMessage.textContent = 'Booking created successfully!';
         bookingForm.reset();
-        await loadBookings();
+        showMessage(
+          bookingMessage,
+          'Your workstation has been successfully booked.',
+          'success'
+        );
 
+        await loadBookings();
       } catch (error) {
-        bookingMessage.textContent = error.message;
+        showMessage(bookingMessage, error.message, 'error');
       } finally {
         submitButton.disabled = false;
-        submitButton.textContent = 'Create Booking';
+        submitButton.textContent = 'Confirm booking';
+      }
+    });
+
+    document.getElementById('logoutButton').addEventListener('click', async () => {
+      try {
+        const response = await fetch('/logout', { method: 'POST' });
+
+        if (response.ok) {
+          window.location.href = '/login';
+        }
+      } catch (error) {
+        alert('Unable to sign out. Please try again.');
       }
     });
 
     loadBookings();
   </script>
-
 </body>
 </html>`;
 
     res.setHeader('Content-Type', 'text/html');
     res.status(200).send(html);
-
   } catch (error) {
-    res.status(500).send('Internal Server Error');
+    console.error('Workstation page error:', error.message);
+    res.status(500).send(
+      'Unable to load the workstation page. Please try again.'
+    );
   }
 });
 

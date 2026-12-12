@@ -33,7 +33,7 @@ Booking suggestions: a student writes when they are free ("I'm free this weekend
 - Input to the model: the student's message (at most 300 characters), today's date and weekday, the time zone (Europe/Sofia) and the lab opening hours (08:00–22:00). No user id, email address or booking data is sent.
 - Output from the model: JSON time windows `{ date, from, to }` and a booking length in hours (1–4, default 2). The model only interprets the message.
 - What the app does with it: drops windows that are not real dates, are in the past or more than 14 days ahead, or have invalid times; clamps them to opening hours; then finds free workstations itself against the real bookings and offers at most 6 slots (at most 3 per window), each bookable with one click. The model never decides availability, so it cannot invent a free workstation.
-- When it fails: with no API key, an error status (such as 429), a timeout of 8 seconds, invalid JSON or no usable window, a deterministic keyword parser ("weekend", "tomorrow", weekday names, "morning/afternoon/evening/tonight", "3 hours") takes over. The screen says which one answered, and normal booking keeps working.
+- When it fails: with no API key, an error status (such as 429), a timeout of 12 seconds, invalid JSON or no usable window, a deterministic keyword parser ("weekend", "tomorrow", "next 2 days", "this week", weekday names, "morning/noon/afternoon/evening/night", "3 hours") takes over. The screen says which one answered, and normal booking keeps working.
 
 ## Auth
 

@@ -315,3 +315,30 @@ test('Sofia wall-clock times convert correctly in winter and summer', () => {
   // The day summer time starts (03:00 -> 04:00): 10:00 is already UTC+3.
   assert.equal(localToUtc('2027-03-28', 10 * 60).toISOString(), '2027-03-28T07:00:00.000Z');
 });
+
+test('[AC-33] keyword fallback reads "next 2 days", "night" and "noon" (a real message from the live site)', () => {
+  const plan = planFromKeywords('i want to book a lab in the next 2 days im free at night and in the noon', TODAY);
+  assert.deepEqual(plan.windows, [
+    { date: TODAY, from: 12 * 60, to: 15 * 60 },
+    { date: TODAY, from: 18 * 60, to: 21 * 60 },
+    { date: '2026-12-17', from: 12 * 60, to: 15 * 60 },
+    { date: '2026-12-17', from: 18 * 60, to: 21 * 60 }
+  ]);
+});
+
+test('[AC-33] "afternoon" does not also count as "noon"; "this week" and "next N days" are capped at seven days', () => {
+  assert.deepEqual(planFromKeywords('tomorrow afternoon', TODAY).windows, [{ date: '2026-12-17', from: 13 * 60, to: 18 * 60 }]);
+  assert.equal(planFromKeywords('this week lunch', TODAY).windows.length, 7);
+  assert.equal(planFromKeywords('next 10 days', TODAY).windows.at(-1).date, '2026-12-22');
+  assert.equal(planFromKeywords('next 1 day', TODAY).windows.length, 1);
+});
+
+test('[AC-31] offers are spread across a long window instead of bunched at its start', async () => {
+  const client = fakeClient({ windows: [{ date: '2026-12-18', from: '09:00', to: '21:00' }, { date: '2026-12-19', from: '09:00', to: '21:00' }] });
+  const result = await makeService({ client }).suggestTimes({ userId: 1, text: 'friday or saturday' });
+
+  assert.deepEqual(result.suggestions.map((s) => s.startTime), [
+    '2026-12-18T07:00:00.000Z', '2026-12-18T10:00:00.000Z', '2026-12-18T13:00:00.000Z',
+    '2026-12-19T07:00:00.000Z', '2026-12-19T10:00:00.000Z', '2026-12-19T13:00:00.000Z'
+  ]);
+});

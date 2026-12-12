@@ -43,6 +43,7 @@ test('[AC-36] sends only the prompt to the provider and parses its JSON answer',
   const body = JSON.parse(options.body);
   assert.equal(body.contents[0].parts[0].text, buildPrompt(REQUEST));
   assert.equal(body.generationConfig.responseMimeType, 'application/json');
+  assert.equal(body.generationConfig.thinkingConfig.thinkingLevel, 'LOW');
   assert.ok(!options.body.includes('@'), 'no email address leaves the app');
 });
 

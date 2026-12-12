@@ -134,10 +134,10 @@ Screenshot: `docs/screenshots/live-network-waterfall.png`.
    How I checked: read `getStatusCode` and the `catch` blocks.
 6. **The booking MCP tools are not built yet** (low for safety). The MCP server is still
    the Exercise 1 lectures server; see section 9.
-7. **Gemini is not switched on in production yet** (low). Until `GEMINI_API_KEY` is set in
-   Render, the live site answers every suggestion with the keyword fallback, which
-   understands fewer phrasings ("next Thursday after 4" is read as "Thursday", whole day).
-   How I checked: the Render environment has no `GEMINI_API_KEY`.
+7. **The keyword fallback understands only simple phrasings** (low). When Gemini is slow or
+   down, "next Thursday after 4" is read as "Thursday", whole day. How I checked: AC-33
+   tests list exactly what it understands; a live message ("next 2 days … at night and in
+   the noon") was first misread and is now a test.
 
 ## 8. The model feature in production
 
@@ -155,7 +155,7 @@ Screenshot: `docs/screenshots/live-network-waterfall.png`.
 - Logging: the student's message is never logged. On a failure the log line is the
   error status or "invalid JSON", never the model's echo of the text. How I checked: AC-33
   tests feed a message with a name and assert it is not in the log.
-- When the provider is down: the call has an 8-second timeout (`AbortSignal.timeout`);
+- When the provider is down: the call has a 12-second timeout (`AbortSignal.timeout`) and uses `thinkingLevel: LOW`, because on 2026-12-13 the first live calls with the default level hit an 8-second timeout (Render log: "The operation was aborted due to timeout");
   any error status (such as 429 rate-limited), timeout, invalid JSON or unusable answer
   switches to a deterministic keyword fallback. The screen then says "The AI assistant is
   not available right now, so these times come from a simple keyword match", and booking
@@ -172,8 +172,9 @@ Screenshot: `docs/screenshots/live-network-waterfall.png`.
   300 × $0.75/1M + 60 × $3.75/1M ≈ $0.00045 per call, under a twentieth of a cent; at the
   2027 price about $0.0009. Thinking tokens, if the model uses them, are billed as output
   and could raise this. On the free tier it costs $0.
-- Status in production: built and tested; it runs on the keyword fallback until
-  `GEMINI_API_KEY` is added in Render (gap 7). Tests never call the provider: under
+- Status in production: `GEMINI_API_KEY` is set in Render. The first live call timed out
+  and the fallback answered, as designed; the timeout and thinking level were changed
+  after that. Tests never call the provider: under
   `NODE_ENV=test` the route creates no client.
 
 ## 9. The MCP server in production

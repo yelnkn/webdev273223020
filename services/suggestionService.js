@@ -18,10 +18,21 @@ const DEFAULT_DURATION_HOURS = 2;
 const WEEKDAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 const PERIODS = {
   morning: [9 * 60, 12 * 60],
+  midday: [12 * 60, 15 * 60],
   afternoon: [13 * 60, 18 * 60],
   evening: [18 * 60, 21 * 60]
 };
-const PERIOD_WORDS = { morning: 'morning', afternoon: 'afternoon', evening: 'evening', tonight: 'evening' };
+// Whole words only: "afternoon" must not also count as "noon".
+const PERIOD_WORDS = {
+  morning: 'morning',
+  noon: 'midday',
+  midday: 'midday',
+  lunch: 'midday',
+  afternoon: 'afternoon',
+  evening: 'evening',
+  night: 'evening',
+  tonight: 'evening'
+};
 const DAY_WORDS = { today: 0, tonight: 0, tomorrow: 1 };
 
 function invalidInput(message) {
@@ -143,6 +154,16 @@ function planFromKeywords(text, today) {
     .filter(([word]) => new RegExp(`\\b${word}\\b`).test(lower))
     .forEach(([, offset]) => days.add(addDays(today, offset)));
 
+  const nextDays = /\bnext (\d+) days?\b/.exec(lower);
+  if (nextDays) {
+    const count = Math.min(Number(nextDays[1]), 7);
+    for (let offset = 0; offset < count; offset += 1) days.add(addDays(today, offset));
+  }
+
+  if (/\bthis week\b/.test(lower)) {
+    for (let offset = 0; offset < 7; offset += 1) days.add(addDays(today, offset));
+  }
+
   WEEKDAY_NAMES.forEach((name, index) => {
     if (lower.includes(name)) {
       days.add(addDays(today, (index - weekdayOf(today) + 7) % 7));
@@ -155,7 +176,7 @@ function planFromKeywords(text, today) {
 
   const periodNames = [...new Set(
     Object.keys(PERIOD_WORDS)
-      .filter((word) => lower.includes(word))
+      .filter((word) => new RegExp(`\\b${word}\\b`).test(lower))
       .map((word) => PERIOD_WORDS[word])
   )];
   const ranges = periodNames.length > 0
@@ -216,11 +237,15 @@ function createSuggestionService({
 
     const perWindow = Math.max(1, Math.ceil(MAX_SUGGESTIONS / plan.windows.length));
     const lengthMinutes = plan.durationHours * 60;
+    // Spread the offers across each window (9:00, 12:00, 15:00 rather than 9:00, 10:00).
+    const stepFor = (window) =>
+      Math.max(60, Math.floor((window.to - window.from - lengthMinutes) / perWindow / 60) * 60);
     const suggestions = [];
 
     for (const window of plan.windows) {
       let found = 0;
-      for (let start = window.from; start + lengthMinutes <= window.to; start += 60) {
+      const step = stepFor(window);
+      for (let start = window.from; start + lengthMinutes <= window.to; start += step) {
         if (found === perWindow || suggestions.length === MAX_SUGGESTIONS) break;
 
         const startTime = localToUtc(window.date, start);

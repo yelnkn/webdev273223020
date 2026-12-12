@@ -8,8 +8,14 @@ need an action on an outside dashboard (Render, Neon, Google Cloud) and are not 
 
 - URL: https://campuslab-c3lf.onrender.com (also `liveUrl` in `course.json`).
   The free instance sleeps when idle; the first request can take about 50 seconds.
-- Host: Render, Docker web service built from the repository `Dockerfile`, auto-deploy
-  set to "After CI checks pass".
+- Host: Render, Docker web service built from the repository `Dockerfile`, Frankfurt
+  region, auto-deploy set to "After CI checks pass".
+- Deploy pipeline checked on 2026-12-12: commit `83900c4` was pushed, CI passed, and Render
+  deployed it with the trigger "Auto-Deploy" (31.9 s). How I checked: Render → Deploys list.
+- Databases: production uses the Neon `production` branch; CI uses the separate Neon `test`
+  branch (`TEST_DATABASE_URL` secret), because the tests truncate every table. How I checked:
+  the `ep-…` host in Render's `DATABASE_URL` matches the production branch, and the GitHub
+  secret was set from the test branch; CI passed against it.
 - Database: Neon Postgres (`DATABASE_URL`), SSL on.
 - How to verify: `curl -i <URL>/health` must return `200 {"status":"ok","db":"ok"}`;
   `node checks/ex4.mjs` checks the same endpoint and the page title.
@@ -52,7 +58,7 @@ need an action on an outside dashboard (Render, Neon, Google Cloud) and are not 
 | Malformed JSON body | 400 `Bad Request` | `SyntaxError` branch of the error handler in `app.js`; `curl -X POST -H 'Content-Type: application/json' -d '{bad' <URL>/bookings` |
 | Unhandled error | 500 `Internal Server Error`; the message is logged on the server, the stack is never sent | error handler in `app.js` logs `error.message` only |
 | Invalid booking times / overlap / other user's booking | 400 / 409 / 403 | automated tests AC-19, AC-20, AC-24 |
-| Bad deploy | roll back with Render → Events → "Rollback" to the previous deploy | **PENDING**: do it once and note the time it took |
+| Bad deploy | roll back with Render → Deploys → "Rollback" to the previous deploy | done on 2026-12-12: rolled back twice (to `0e1c777`, then to `5c3947f`); the rollbacks took 13 s and 10.8 s. Render switches auto-deploy off after a rollback, so it had to be switched back on |
 | Redeploy | records survive because data is in Neon, not in the container | **PENDING**: create a booking, redeploy, confirm it is still listed |
 
 ## 4. The four states of one screen

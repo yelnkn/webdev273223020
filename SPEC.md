@@ -21,7 +21,7 @@ Lab booking.
 
 ## Constraints
 
-- The application must use Node.js, Express, SQLite, and plain HTML, CSS, and JavaScript.
+- The application must use Node.js, Express, PostgreSQL (Neon in production), and plain HTML, CSS, and JavaScript. (It used SQLite until Exercise 4, when it moved to Postgres so it could be deployed.)
 - User passwords must be stored as secure hashes, never as plain text.
 - The application must use a relational database and expose a REST API.
 
@@ -48,13 +48,23 @@ Lab booking.
 
 ## UI
 
-Stack: Node.js and Express serve plain HTML, CSS, and JavaScript pages. SQLite is used for persistent relational data.
+Stack: Node.js and Express serve plain HTML, CSS, and JavaScript pages. PostgreSQL (Neon) is used for persistent relational data.
 
 Screens:
 - Sign-in and registration screen.
 - Workstation list screen showing laboratories and workstation availability.
 - My bookings screen showing the user's bookings and cancellation options.
 - Staff management screen for managing laboratories, workstations, and bookings.
+
+## Where each screen renders
+
+| Screen | Renders on | Why |
+| --- | --- | --- |
+| Sign in (`/login`) | Server: full HTML from `routes/authRoutes.js` | Static form with no data to fetch; works without JavaScript and loads in one request. |
+| Create account (`/register`) | Server | Same as sign in: a plain form posted to the server. |
+| Dashboard: labs and workstations (`/workstations`) | Server: the HTML already contains the labs | The list is needed straight away and changes rarely, so it arrives with the page: no loading spinner and no extra request. |
+| Dashboard: My bookings, All bookings, booking form | Browser: `fetch('/bookings')`, `fetch('/bookings/all')`, `POST /bookings`, `DELETE /bookings/:id` | These change while the page is open; fetching them in the browser lets the user book and cancel and see the result without a full reload. |
+| Staff management | Not built yet | — |
 
 ## Architecture
 
@@ -75,7 +85,7 @@ A booking request follows these layers:
    and deleting bookings.
 
 5. data/db.js
-   Manages the SQLite database connection and initialization.
+   Manages the PostgreSQL connection pool and initialization.
 
 The workstation page HTML is generated directly inside routes/workstationRoutes.js rather than using separate view files. This is one place where the implementation does not fully separate presentation from routing.
 

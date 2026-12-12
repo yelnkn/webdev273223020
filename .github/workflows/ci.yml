@@ -70,6 +70,7 @@ jobs:
   # taken, by a test that asserts nothing. Coverage finds the code nobody looked at; it
   # cannot find the code somebody looked at badly.
   coverage:
+    needs: test
     runs-on: ubuntu-latest
     env:
       TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}

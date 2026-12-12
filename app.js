@@ -34,6 +34,11 @@ app.use(session({
   cookie: { secure: false }
 }));
 
+// The site root sends people to the right starting page.
+app.get('/', (req, res) => {
+  res.redirect(req.session && req.session.user ? '/workstations' : '/login');
+});
+
 app.use('/', authRoutes);
 app.use('/', workstationRoutes);
 app.use('/', bookingRoutes);

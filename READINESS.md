@@ -6,15 +6,17 @@ need an action on an outside dashboard (Render, Neon, Google Cloud) and are not 
 
 ## 1. Live URL
 
-- URL: **PENDING** — the Render web service has not been created yet. Once it exists, the
-  URL goes here and in `liveUrl` in `course.json` (https, no trailing slash).
+- URL: https://campuslab-c3lf.onrender.com (also `liveUrl` in `course.json`).
+  The free instance sleeps when idle; the first request can take about 50 seconds.
 - Host: Render, Docker web service built from the repository `Dockerfile`, auto-deploy
   set to "After CI checks pass".
 - Database: Neon Postgres (`DATABASE_URL`), SSL on.
 - How to verify: `curl -i <URL>/health` must return `200 {"status":"ok","db":"ok"}`;
   `node checks/ex4.mjs` checks the same endpoint and the page title.
-- How I checked: the `/health` handler in `app.js` runs `SELECT 1` against the pool and
-  returns 200 or 503. The live check is **PENDING** until the URL exists.
+- How I checked: on 2026-12-12, `GET https://campuslab-c3lf.onrender.com/health` returned
+  `{"status":"ok","db":"ok"}`, so the container is running and reaches Neon. The handler in
+  `app.js` runs `SELECT 1` against the pool and returns 200 or 503. `/` redirects to `/login`
+  (or `/workstations` when signed in).
 
 ## 2. Environment variables
 

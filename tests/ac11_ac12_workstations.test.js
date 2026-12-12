@@ -82,3 +82,10 @@ test('[AC-11] Authenticated user can view workstation list containing seeded rec
   assert.ok(html.includes('Main Computer Lab'), 'Should contain lab name');
   assert.ok(html.includes('Workstation 1'), 'Should contain workstation name');
 });
+
+test('GET / redirects a visitor who is not signed in to /login', async () => {
+  const res = await fetch(`${baseUrl}/`, { redirect: 'manual' });
+
+  assert.strictEqual(res.status, 302);
+  assert.strictEqual(res.headers.get('location'), '/login');
+});

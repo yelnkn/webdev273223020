@@ -89,3 +89,17 @@ test('GET / redirects a visitor who is not signed in to /login', async () => {
   assert.strictEqual(res.status, 302);
   assert.strictEqual(res.headers.get('location'), '/login');
 });
+
+test('a dropped idle database connection is logged instead of crashing the process', () => {
+  const logged = [];
+  const original = console.error;
+  console.error = (...args) => logged.push(args.join(' '));
+
+  try {
+    assert.doesNotThrow(() => db.pool.emit('error', new Error('terminating connection')));
+  } finally {
+    console.error = original;
+  }
+
+  assert.ok(logged.some((line) => line.includes('terminating connection')));
+});

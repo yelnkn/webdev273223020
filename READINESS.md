@@ -53,7 +53,7 @@ need an action on an outside dashboard (Render, Neon, Google Cloud) and are not 
 
 | Failure | Expected behaviour | How I checked |
 | --- | --- | --- |
-| Database down | `/health` returns 503 `{"status":"error","db":"down"}`; pages that need data show "Unable to load…" | code path in `app.js`; **PENDING** live test: pause the Neon compute, call `/health` |
+| Database down | `/health` returns 503 `{"status":"error","db":"down"}`; pages that need data show "Unable to load…" | **first live test failed** (2026-12-13): restarting the Neon production compute made Render answer **502 Bad Gateway**, because the Node process crashed: the `pg` pool had no `'error'` listener, so a dropped idle connection killed the app. Render restarted it and `/health` returned `ok` again within about a minute. Fixed by adding `pool.on('error', …)` in `data/db.js`, with a regression test. **PENDING**: repeat the restart after the fix is deployed and confirm a 503 instead of a 502 |
 | Unknown route | 404 `Not Found`, no stack trace | 404 handler at the end of `app.js` |
 | Malformed JSON body | 400 `Bad Request` | `SyntaxError` branch of the error handler in `app.js`; `curl -X POST -H 'Content-Type: application/json' -d '{bad' <URL>/bookings` |
 | Unhandled error | 500 `Internal Server Error`; the message is logged on the server, the stack is never sent | error handler in `app.js` logs `error.message` only |

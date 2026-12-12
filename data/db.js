@@ -21,6 +21,13 @@ const pool = new Pool({
   ssl: { rejectUnauthorized: false }
 });
 
+// When the database restarts, idle connections in the pool fail and the pool emits
+// 'error'. With no listener Node crashes the whole process (Render then shows 502).
+// Log it instead: the pool replaces the connection and /health reports 503 meanwhile.
+pool.on('error', (error) => {
+  console.error('Idle database connection error:', error.message);
+});
+
 function toPostgres(sql) {
   let index = 0;
   return sql.replace(/\?/g, () => `$${++index}`);

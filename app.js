@@ -6,6 +6,7 @@ const session = require('express-session');
 const authRoutes = require('./routes/authRoutes');
 const workstationRoutes = require('./routes/workstationRoutes');
 const bookingRoutes = require('./routes/bookingRoutes');
+const suggestionRoutes = require('./routes/suggestionRoutes');
 const { pool } = require('./data/db');
 
 if (!process.env.SESSION_SECRET) {
@@ -42,6 +43,7 @@ app.get('/', (req, res) => {
 app.use('/', authRoutes);
 app.use('/', workstationRoutes);
 app.use('/', bookingRoutes);
+app.use('/', suggestionRoutes);
 
 // Handle unknown routes.
 app.use((req, res) => {

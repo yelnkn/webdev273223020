@@ -8,7 +8,7 @@
   },
   "scripts": {
     "test": "NODE_ENV=test node --test --test-concurrency=1 tests/*.test.js",
-    "coverage": "NODE_ENV=test node --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include='services/**' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 tests/*.test.js && NODE_ENV=test node --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include='*.js' --test-coverage-include='routes/**' --test-coverage-include='services/**' --test-coverage-include='data/**' --test-coverage-lines=80 tests/*.test.js",
+    "coverage": "NODE_ENV=test node --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include='services/**' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 tests/*.test.js && NODE_ENV=test node --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include='*.js' --test-coverage-include='routes/**' --test-coverage-include='services/**' --test-coverage-include='data/**' --test-coverage-include='lib/**' --test-coverage-lines=80 tests/*.test.js",
     "start": "node index.js",
     "mcp": "node mcp-server/server.js"
   },

@@ -11,4 +11,5 @@ COPY . .
 
 EXPOSE 3000
 
-CMD ["npm", "start"]
+# Run node directly so Render's stop signal (SIGTERM) reaches the app, not npm.
+CMD ["node", "index.js"]

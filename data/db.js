@@ -18,7 +18,8 @@ if (!connectionString) {
 
 const pool = new Pool({
   connectionString,
-  ssl: { rejectUnauthorized: false }
+  // Verify the server's certificate: Neon uses a publicly trusted one.
+  ssl: { rejectUnauthorized: true }
 });
 
 // When the database restarts, idle connections in the pool fail and the pool emits

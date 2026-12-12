@@ -103,6 +103,7 @@ Screenshot: `docs/screenshots/live-network-waterfall.png`.
 | Booking API needs a session | done | 401 without one; tests AC-21, AC-26 |
 | Suggestions API needs a session and limits input | done | `POST /suggestions` returns 401 without a session and 400 for empty or over-300-character text; tests AC-35 |
 | One user cannot cancel another's booking | done | 403; test AC-24 |
+| Database connection is encrypted and the certificate is checked | done | `ssl: { rejectUnauthorized: true }` in `data/db.js` (it was `false` until 2026-12-13, which would have accepted a fake server); CI connects to Neon with it |
 | SQL parameterised | done | data layer uses `?` → `$n` placeholders only |
 | Output escaped | done | `escapeHtml` in `workstationRoutes.js`; client uses `textContent` |
 | No stack traces to users | done | error handler in `app.js` |

@@ -103,7 +103,7 @@ screenshot.
 | Output escaped | done | `escapeHtml` in `workstationRoutes.js`; client uses `textContent` |
 | No stack traces to users | done | error handler in `app.js` |
 | Secrets not in Git | done | see section 2 |
-| Google OAuth on the live site | done | on 2026-12-12 the Render callback URL was registered in Google Cloud and "Continue with Google" signed in on https://campuslab-c3lf.onrender.com |
+| Google OAuth on the live site | done | on 2026-12-12 the Render callback URL was registered in Google Cloud and "Continue with Google" signed in on https://campuslab-c3lf.onrender.com, both with the owner's account and with an account that is not on the test-user list |
 | Session cookie `secure` | **gap** | `cookie: { secure: false }` in `app.js`, see section 7 |
 | Rate limiting on `/login` | **gap** | none, see section 7 |
 | Access control between two real accounts on the live site | **PENDING** | sign in as two users and try to cancel the other's booking |
@@ -127,14 +127,9 @@ screenshot.
    500 default, so a raw database message could reach the browser. Fix: send a fixed
    "Internal Server Error" for anything without a known `error.code`, and log the rest.
    How I checked: read `getStatusCode` and the `catch` blocks.
-6. **Google sign-in works only for listed test users** (low). The OAuth consent screen is
-   in "Testing" status, so Google refuses anyone not added under Audience → Test users
-   (100-user cap). Email/password sign-in is unaffected. Fix: publish the app after the
-   branding page is complete. How I checked: Google Cloud → Audience shows "Testing" and
-   one test user.
-7. **The UI has no type or spacing scale** (low). About 20 different `font-size` values
+6. **The UI has no type or spacing scale** (low). About 20 different `font-size` values
    are typed by hand. How I checked: `grep font-size routes/workstationRoutes.js | sort | uniq -c`.
-8. **The model feature and the booking MCP tools are not built yet** (low for safety, high
+7. **The model feature and the booking MCP tools are not built yet** (low for safety, high
    for grading). See sections 8 and 9.
 
 ## 8. The model feature in production

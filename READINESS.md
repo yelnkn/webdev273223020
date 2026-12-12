@@ -88,8 +88,10 @@ Dashboard load, in order:
 
 There is no chain of three or more dependent requests. How I checked: read the page's
 script (`loadBookings()` and `loadAllBookings()` both start on load and do not wait for
-each other). **PENDING**: confirm in the DevTools Network tab on the live site and add a
-screenshot.
+each other), then on 2026-12-13 reloaded the live dashboard with the DevTools Network tab
+open: `workstations` (document, 62 ms), then `bookings` (fetch, 52 ms) and `all` (fetch,
+70 ms) side by side; the whole load finished in about 130 ms with the service awake.
+Screenshot: `docs/screenshots/live-network-waterfall.png`.
 
 ## 6. Security basics
 

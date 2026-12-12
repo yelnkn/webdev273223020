@@ -26,6 +26,7 @@ need an action on an outside dashboard (Render, Neon, Google Cloud) and are not 
 | `PORT` | no | `index.js` | defaults to 3000; Render sets it |
 | `GOOGLE_CLIENT_ID` | for Google sign-in | `routes/authRoutes.js`, `services/authService.js` | Google sign-in is disabled; email/password still works |
 | `GOOGLE_CLIENT_SECRET` | for Google sign-in | `routes/authRoutes.js` | same as above |
+| `GOOGLE_REDIRECT_URI` | for Google sign-in | `routes/authRoutes.js` | same as above; in production it is `<live URL>/auth/google/callback` |
 | `GEMINI_API_KEY` | no (feature not built) | listed in `.env.example` only | nothing: no code reads it yet (see section 8) |
 
 - All of them are in `.env.example` with placeholder values; `.env` is in `.gitignore` and

@@ -35,7 +35,8 @@ need an action on an outside dashboard (Render, Neon, Google Cloud) and are not 
 | `GOOGLE_CLIENT_ID` | for Google sign-in | `routes/authRoutes.js`, `services/authService.js` | Google sign-in is disabled; email/password still works |
 | `GOOGLE_CLIENT_SECRET` | for Google sign-in | `routes/authRoutes.js` | same as above |
 | `GOOGLE_REDIRECT_URI` | for Google sign-in | `routes/authRoutes.js` | same as above; in production it is `<live URL>/auth/google/callback` |
-| `GEMINI_API_KEY` | no (feature not built) | listed in `.env.example` only | nothing: no code reads it yet (see section 8) |
+| `GEMINI_API_KEY` | no | `routes/suggestionRoutes.js` → `lib/geminiClient.js` | no model client is created; booking suggestions use the keyword fallback and say so on screen |
+| `GEMINI_MODEL` | no | same | defaults to `gemini-3.7-flash` |
 
 - All of them are in `.env.example` with placeholder values; `.env` is in `.gitignore` and
   `.dockerignore`.
@@ -100,6 +101,7 @@ Screenshot: `docs/screenshots/live-network-waterfall.png`.
 | Passwords hashed with bcrypt | done | `services/authService.js`; test AC-10 |
 | Protected pages need a session | done | `/workstations` redirects to `/login`; test AC-12 |
 | Booking API needs a session | done | 401 without one; tests AC-21, AC-26 |
+| Suggestions API needs a session and limits input | done | `POST /suggestions` returns 401 without a session and 400 for empty or over-300-character text; tests AC-35 |
 | One user cannot cancel another's booking | done | 403; test AC-24 |
 | SQL parameterised | done | data layer uses `?` → `$n` placeholders only |
 | Output escaped | done | `escapeHtml` in `workstationRoutes.js`; client uses `textContent` |
@@ -129,21 +131,49 @@ Screenshot: `docs/screenshots/live-network-waterfall.png`.
    500 default, so a raw database message could reach the browser. Fix: send a fixed
    "Internal Server Error" for anything without a known `error.code`, and log the rest.
    How I checked: read `getStatusCode` and the `catch` blocks.
-6. **The UI has no type or spacing scale** (low). About 20 different `font-size` values
-   are typed by hand. How I checked: `grep font-size routes/workstationRoutes.js | sort | uniq -c`.
-7. **The model feature and the booking MCP tools are not built yet** (low for safety, high
-   for grading). See sections 8 and 9.
+6. **The booking MCP tools are not built yet** (low for safety). The MCP server is still
+   the Exercise 1 lectures server; see section 9.
+7. **Gemini is not switched on in production yet** (low). Until `GEMINI_API_KEY` is set in
+   Render, the live site answers every suggestion with the keyword fallback, which
+   understands fewer phrasings ("next Thursday after 4" is read as "Thursday", whole day).
+   How I checked: the Render environment has no `GEMINI_API_KEY`.
 
 ## 8. The model feature in production
 
-- Status: **not implemented.** `SPEC.md` describes a Gemini assistant, but no code calls a
-  provider and nothing reads `GEMINI_API_KEY`.
-- Data that leaves the app: none today. No user data is sent to a third party, and no
-  tokens are used, so each request costs $0. When built, only the question and the
-  public lab/workstation list should be sent, never emails or other bookings.
-- When the provider is down: not applicable yet. The planned design is a timeout plus a
-  deterministic fallback message, and the booking flow does not depend on it.
-- How I checked: `grep -rni gemini routes services data app.js` finds nothing.
+- What it does: "Find a time with the assistant" on the dashboard. A student writes when
+  they are free ("I'm free this weekend afternoon"); Gemini turns the words into time
+  windows; the app checks the real bookings and offers up to six free workstation slots,
+  each bookable with one click. The model never decides availability, so it cannot
+  invent a free workstation. Code: `lib/geminiClient.js` (the only file naming the
+  provider), `services/suggestionService.js`, `routes/suggestionRoutes.js`.
+- What data leaves the app: only the student's message (at most 300 characters),
+  today's date and weekday, the time zone and the opening hours are sent to Google.
+  No email address, user id, name or booking data is sent. How I checked: test AC-36
+  asserts the exact object passed to the client and that the request body contains no
+  `@`; the prompt is built only from those fields (`buildPrompt`).
+- Logging: the student's message is never logged. On a failure the log line is the
+  error status or "invalid JSON", never the model's echo of the text. How I checked: AC-33
+  tests feed a message with a name and assert it is not in the log.
+- When the provider is down: the call has an 8-second timeout (`AbortSignal.timeout`);
+  any error status (such as 429 rate-limited), timeout, invalid JSON or unusable answer
+  switches to a deterministic keyword fallback. The screen then says "The AI assistant is
+  not available right now, so these times come from a simple keyword match", and booking
+  keeps working. With no API key the fallback is used every time. How I checked: AC-33
+  tests with a fake client (429, timeout, broken JSON, empty answer, no key), and the
+  stubbed-browser screenshots `suggest-fallback.png` and `suggest-failed.png`.
+- Checking the output: windows with impossible or past dates, dates over 14 days ahead,
+  or invalid times are dropped; times are clamped to 08:00–22:00; at most 7 windows; the
+  booking length must be 1–4 hours. How I checked: AC-34 tests.
+- Cost of one call: model `gemini-3.7-flash`. On 2026-12-13 Google's Gemini pricing page
+  listed it at $0.75 per 1M input tokens and $3.75 per 1M output tokens (introductory,
+  through 2026-12-31; $1.50 / $7.50 from 2027-01-01). One suggestion request is about
+  300 input tokens (the prompt) and about 60 output tokens (the JSON), so about
+  300 × $0.75/1M + 60 × $3.75/1M ≈ $0.00045 per call, under a twentieth of a cent; at the
+  2027 price about $0.0009. Thinking tokens, if the model uses them, are billed as output
+  and could raise this. On the free tier it costs $0.
+- Status in production: built and tested; it runs on the keyword fallback until
+  `GEMINI_API_KEY` is added in Render (gap 7). Tests never call the provider: under
+  `NODE_ENV=test` the route creates no client.
 
 ## 9. The MCP server in production
 

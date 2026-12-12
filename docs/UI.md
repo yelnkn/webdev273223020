@@ -9,18 +9,18 @@
 missing: the screen tells you what is happening, you can get through it with a keyboard,
 the text is readable, and nothing jumps around while it loads.
 
-Screen checked: the dashboard (`/workstations`). Screenshots were taken in headless
+Screen checked: the dashboard (`/workstations`), including the "Find a time with the assistant" panel. Screenshots were taken in headless
 Chromium from the real page code, with the API answers stubbed for each state. They are in
 `docs/screenshots/`.
 
 ## Layout and typography
 
-- [ ] **One spacing scale and one type scale.** Sizes come from a small set of design tokens, not from numbers typed where they were needed.
-  - how I checked: not met. Colours are tokens in `:root`, but there are about 20 hand-typed `font-size` values (`grep font-size routes/workstationRoutes.js | sort | uniq -c`). Listed as gap 6 in READINESS.md.
+- [x] **One spacing scale and one type scale.** Sizes come from a small set of design tokens, not from numbers typed where they were needed.
+  - how I checked: both pages define `--text-xs` … `--text-3xl` plus `--text-display`, and `--space-0` … `--space-16` (2–64 px) in `:root`. A script lists every `font-size`, `padding`, `margin` and `gap` in the two `<style>` blocks: all of them are `var(--text-…)` or `var(--space-…)`. The only px value left is the 1200 px page width. Before this there were about 20 hand-typed font sizes and 30 spacing values.
 - [x] **Responsive at 380, 768 and 1280 pixels wide.** No horizontal scrollbar, no text running under another element.
   - how I checked: rendered the page at all three widths; `document.documentElement.scrollWidth` equalled the viewport width every time (380, 768, 1280), so there is no horizontal scroll. Screenshots: `dashboard-content-380.png`, `dashboard-content-768.png`, `dashboard-content-1280.png`.
-- [ ] **Nothing jumps while the page loads.** Images and cards reserve their space before their content arrives.
-  - how I checked: not met. The labs are server-rendered and do not move, but the "My bookings" list and the "All bookings" table grow when their data arrives, which pushes the content below down. Not measured with a CLS tool yet.
+- [x] **Nothing jumps while the page loads.** Images and cards reserve their space before their content arrives.
+  - how I checked: measured Cumulative Layout Shift in headless Chromium with a `PerformanceObserver` (`layout-shift`), the bookings answering after 700 ms, and a window tall enough to show the whole page. Before: 0.013 at 1280 px and 0.062 at 380 px (the "All bookings" panel and footer moved down when the lists filled). The fix gives "My bookings" and the bookings table a fixed height that scrolls, and reserves the status lines. After: 0.0001 at 1280 px (table column widths settling) and 0 at 380 px; under 0.1 counts as good.
 
 ## The four states, on every screen
 
@@ -37,8 +37,8 @@ A screen that only handles "it worked" is a screen that lies to the user on the 
 
 ## Keyboard and accessibility
 
-- [ ] **The main flow works with the keyboard alone.** Sign in, do the core action, sign out, without touching the mouse.
-  - how I checked: only partly. All controls are native `<button>`, `<a>`, `<input>` and `<select>`, so they can be reached with Tab, but I have not yet gone through sign in → book → sign out with the keyboard alone on the live site.
+- [x] **The main flow works with the keyboard alone.** Sign in, do the core action, sign out, without touching the mouse.
+  - how I checked: a Playwright script used only Tab, Shift+Tab, typing and Enter: Tab ×2 to the email field, type, Tab to the password, Enter submits the sign-in form; Tab ×4 to "Select", Enter fills the workstation and moves focus to it; Tab to the start and end fields and type the dates; Tab to "Confirm booking", Enter → "Your workstation has been successfully booked."; Shift+Tab back to "Sign out", Enter → back on `/login`. The suggestion flow too: Tab to "When are you free?", type, Enter, Tab ×2 to "Book this", Enter books it. Screenshot: `keyboard-signout-focus.png`.
 - [x] **The focused element is visible.** A `:focus-visible` outline that is not switched off.
   - how I checked: pressed Tab in headless Chromium; the focused "Sign out" button has a computed `outline: solid 3px` from the `:focus-visible` rule. Screenshot: `dashboard-keyboard-focus.png`.
 - [x] **Text contrast is at least 4.5:1.** Name the tool you measured with.
@@ -52,12 +52,12 @@ A screen that only handles "it worked" is a screen that lies to the user on the 
 
 ## The model feature
 
-- [ ] **It shows that it is thinking.** A model call is slow and a free service may have been asleep; a frozen button is the worst possible answer.
-  - how I checked: not applicable yet: the Gemini assistant is not built (READINESS.md section 8).
-- [ ] **It shows when it failed,** and the rest of the screen still works.
-  - how I checked: not applicable yet: the feature is not built.
-- [ ] **The user can tell the model's suggestion from a fact.** It is labelled as a suggestion, not presented as data the app knows.
-  - how I checked: not applicable yet: the feature is not built.
+- [x] **It shows that it is thinking.** A model call is slow and a free service may have been asleep; a frozen button is the worst possible answer.
+  - how I checked: with `/suggestions` never answering, the button changes to "Thinking..." and is disabled, and the status line (`role="status"`) says "Asking the assistant. This can take a few seconds." Screenshot: `suggest-thinking.png`.
+- [x] **It shows when it failed,** and the rest of the screen still works.
+  - how I checked: with `/suggestions` answering 500, the panel says "The assistant could not suggest times right now. You can still book a workstation below." and the button is usable again (`suggest-failed.png`). When Gemini itself fails, the server falls back to keyword matching and the panel says so (`suggest-fallback.png`). The booking form, lists and sign-out work the same in both cases.
+- [x] **The user can tell the model's suggestion from a fact.** It is labelled as a suggestion, not presented as data the app knows.
+  - how I checked: every card carries a "Suggestion" tag and a dashed border (real bookings have a solid one), and a note above them says who produced them: "Suggested by the AI assistant from your message. Free workstations were checked against current bookings." or the keyword-fallback version. Screenshots: `suggest-model.png`, `suggest-fallback.png`.
 
 ## Decisions
 
@@ -75,5 +75,10 @@ A screen that only handles "it worked" is a screen that lies to the user on the 
 | 380 px | ![380](screenshots/dashboard-content-380.png) |
 | 768 px | ![768](screenshots/dashboard-content-768.png) |
 | Keyboard focus | ![focus](screenshots/dashboard-keyboard-focus.png) |
-
-The model feature (thinking and failing) has no screenshots because it is not built yet.
+| Keyboard: Sign out reached with Shift+Tab | ![sign out](screenshots/keyboard-signout-focus.png) |
+| Model feature: thinking | ![thinking](screenshots/suggest-thinking.png) |
+| Model feature: suggestions | ![suggestions](screenshots/suggest-model.png) |
+| Model feature: one booked | ![booked](screenshots/suggest-booked.png) |
+| Model feature: fallback | ![fallback](screenshots/suggest-fallback.png) |
+| Model feature: nothing free | ![empty](screenshots/suggest-empty.png) |
+| Model feature: failed | ![failed](screenshots/suggest-failed.png) |

@@ -27,10 +27,13 @@ Lab booking.
 
 ## The model feature
 
-- Model: Google Gemini API, using a text-based language model.
-- Input: A student's question about laboratory availability, opening hours, or how to use the booking system.
-- Output: A concise answer based on the laboratory and workstation information available to the application.
-- When it fails: Show a friendly message explaining that the assistant is temporarily unavailable. Normal booking functionality must continue working, and the assistant must never invent workstation availability information.
+Booking suggestions: a student writes when they are free ("I'm free this weekend afternoon") and gets bookable times to choose from.
+
+- Model: Google Gemini (`gemini-3.7-flash` by default; `GEMINI_MODEL` changes it). The provider is named only in `lib/geminiClient.js`; the key comes from `GEMINI_API_KEY`.
+- Input to the model: the student's message (at most 300 characters), today's date and weekday, the time zone (Europe/Sofia) and the lab opening hours (08:00–22:00). No user id, email address or booking data is sent.
+- Output from the model: JSON time windows `{ date, from, to }` and a booking length in hours (1–4, default 2). The model only interprets the message.
+- What the app does with it: drops windows that are not real dates, are in the past or more than 14 days ahead, or have invalid times; clamps them to opening hours; then finds free workstations itself against the real bookings and offers at most 6 slots (at most 3 per window), each bookable with one click. The model never decides availability, so it cannot invent a free workstation.
+- When it fails: with no API key, an error status (such as 429), a timeout of 8 seconds, invalid JSON or no usable window, a deterministic keyword parser ("weekend", "tomorrow", weekday names, "morning/afternoon/evening/tonight", "3 hours") takes over. The screen says which one answered, and normal booking keeps working.
 
 ## Auth
 
@@ -63,6 +66,7 @@ Screens:
 | Sign in (`/login`) | Server: full HTML from `routes/authRoutes.js` | Static form with no data to fetch; works without JavaScript and loads in one request. |
 | Create account (`/register`) | Server | Same as sign in: a plain form posted to the server. |
 | Dashboard: labs and workstations (`/workstations`) | Server: the HTML already contains the labs | The list is needed straight away and changes rarely, so it arrives with the page: no loading spinner and no extra request. |
+| Dashboard: Find a time with the assistant | Browser: `POST /suggestions`, then `POST /bookings` for the chosen slot | The answer depends on what the student types, so it can only be fetched on demand; it may take a few seconds, so the page shows a "Thinking..." state instead of blocking the whole page. |
 | Dashboard: My bookings, All bookings, booking form | Browser: `fetch('/bookings')`, `fetch('/bookings/all')`, `POST /bookings`, `DELETE /bookings/:id` | These change while the page is open; fetching them in the browser lets the user book and cancel and see the result without a full reload. |
 | Staff management | Not built yet | — |
 
@@ -128,6 +132,15 @@ The workstation page HTML is generated directly inside routes/workstationRoutes.
 - [AC-29] Authenticated users can view all bookings with laboratory, workstation, date, time, and booking-owner email, with filters by laboratory and date.
 - [AC-30] The system seeds additional named laboratories with one workstation each, without creating duplicates on subsequent initialization.
 
+### Slice 3: Booking suggestions (the model feature)
+
+- [AC-31] A signed-in user can describe when they are free in words and receives bookable suggestions, each with laboratory, workstation, start and end time.
+- [AC-32] Suggestions never include a workstation that is already booked at that time or a slot that has already started, and there are at most six.
+- [AC-33] When there is no model client, or the model fails, times out or returns unusable output, a keyword fallback answers, the result is marked `fallback`, and no personal text is logged.
+- [AC-34] The model's answer is validated before use: impossible dates, past dates, dates more than 14 days ahead and invalid times are dropped, windows are clamped to opening hours 08:00–22:00, at most seven windows are used, and the booking length is 1–4 hours.
+- [AC-35] `POST /suggestions` returns 401 without a session and 400 for empty text or text over 300 characters.
+- [AC-36] Only the student's message, the date and the opening hours are sent to the model provider; no email address, user id or booking data.
+
 ## Traceability
 
 | Criterion | Test |
@@ -144,6 +157,12 @@ The workstation page HTML is generated directly inside routes/workstationRoutes.
 | AC-28 | Manual browser verification |
 | AC-29 | tests/bookingService.test.js, tests/bookingRoutes.test.js |
 | AC-30 | Manual database verification; seeded by data/db.js |
+| AC-31 | tests/suggestionService.test.js, tests/suggestionRoutes.test.js |
+| AC-32 | tests/suggestionService.test.js, tests/suggestionRoutes.test.js |
+| AC-33 | tests/suggestionService.test.js, tests/geminiClient.test.js |
+| AC-34 | tests/suggestionService.test.js |
+| AC-35 | tests/suggestionService.test.js, tests/suggestionRoutes.test.js |
+| AC-36 | tests/suggestionService.test.js, tests/geminiClient.test.js |
 
 ## Spec vs Result
 

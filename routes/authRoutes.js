@@ -1,7 +1,25 @@
 
 const express = require('express');
+const crypto = require('crypto');
+const { OAuth2Client } = require('google-auth-library');
 const router = express.Router();
 const authService = require('../services/authService');
+
+function getGoogleClient() {
+  if (
+    !process.env.GOOGLE_CLIENT_ID ||
+    !process.env.GOOGLE_CLIENT_SECRET ||
+    !process.env.GOOGLE_REDIRECT_URI
+  ) {
+    throw new Error('Google OAuth environment variables are missing');
+  }
+
+  return new OAuth2Client(
+    process.env.GOOGLE_CLIENT_ID,
+    process.env.GOOGLE_CLIENT_SECRET,
+    process.env.GOOGLE_REDIRECT_URI
+  );
+}
 
 function renderLoginPage(message = '') {
   return `<!DOCTYPE html>
@@ -495,7 +513,36 @@ function renderLoginPage(message = '') {
         >
 
         <button type="submit">Sign in to CampusLab</button>
-      </form>
+           </form>
+
+      <div style="text-align: center; margin: 20px 0;">
+        <span style="color: #718096;">OR</span>
+      </div>
+
+      <a
+        href="/auth/google"
+        style="
+          display: block;
+          text-align: center;
+          padding: 12px;
+          border: 1px solid #e1e6eb;
+          border-radius: 6px;
+          color: #202c3b;
+          background: #ffffff;
+          text-decoration: none;
+          font-weight: 600;
+        "
+      >
+        Continue with Google
+
+        </a>
+
+      <p style="text-align: center; margin-top: 20px; color: #718096;">
+        Don't have an account?
+        <a href="/register" style="color: #27877e; font-weight: 600;">
+          Create an account
+        </a>
+      </p>
 
       <p class="card-footer">
         University Laboratory Booking System
@@ -505,6 +552,263 @@ function renderLoginPage(message = '') {
 </body>
 </html>`;
 }
+
+
+function renderRegisterPage(message = '') {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create Account | CampusLab</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #f3f5f7;
+      font-family: Arial, sans-serif;
+      color: #202c3b;
+    }
+    .card {
+      width: min(380px, calc(100% - 40px));
+      padding: 32px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 5px 20px rgb(20 38 61 / 8%);
+    }
+    h1 { color: #14263d; }
+    label { display: block; margin-top: 18px; }
+    input {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 12px;
+      margin-top: 7px;
+      border: 1px solid #e1e6eb;
+      border-radius: 6px;
+    }
+    button {
+      width: 100%;
+      padding: 13px;
+      margin-top: 24px;
+      border: none;
+      border-radius: 6px;
+      background: #27877e;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .message { color: #b84242; }
+    a { color: #27877e; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Create your account</h1>
+    <p>Join CampusLab to reserve laboratory workstations.</p>
+
+    ${message ? `<p class="message" role="alert">${message}</p>` : ''}
+
+    <form action="/register" method="POST">
+      <label for="email">Email address</label>
+      <input
+        type="email"
+        id="email"
+        name="email"
+        autocomplete="email"
+        required
+      >
+
+      <label for="password">Password (minimum 8 characters)</label>
+      <input
+        type="password"
+        id="password"
+        name="password"
+        minlength="8"
+        autocomplete="new-password"
+        required
+      >
+
+      <button type="submit">Create account</button>
+    </form>
+
+    <p>Already registered? <a href="/login">Sign in</a></p>
+  </main>
+</body>
+</html>`;
+}
+
+router.get('/register', (req, res) => {
+  res.status(200).send(renderRegisterPage());
+});
+
+router.post('/register', async (req, res) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    return res.status(400).send(
+      renderRegisterPage('Please enter your email and password.')
+    );
+  }
+
+  try {
+    const result = await authService.register(email, password);
+
+    if (result.error === 'INVALID_INPUT') {
+      return res.status(400).send(
+        renderRegisterPage(
+          'Please enter a valid email and a password of at least 8 characters.'
+        )
+      );
+    }
+
+    if (result.error === 'EMAIL_ALREADY_REGISTERED') {
+      return res.status(409).send(
+        renderRegisterPage('An account with this email already exists.')
+      );
+    }
+
+    req.session.user = result.user;
+    return res.redirect('/workstations');
+  } catch (error) {
+    console.error('Registration error:', error.message);
+    return res.status(500).send(
+      renderRegisterPage('Registration failed. Please try again.')
+    );
+  }
+});
+
+
+// Start Google sign-in.
+router.get('/auth/google', (req, res) => {
+  try {
+    const state = crypto.randomBytes(32).toString('hex');
+
+    req.session.googleOAuthState = state;
+    req.session.googleOAuthMode = 'login';
+
+    const client = getGoogleClient();
+
+    const url = client.generateAuthUrl({
+      access_type: 'online',
+      scope: ['openid', 'email', 'profile'],
+      state,
+      prompt: 'select_account'
+    });
+
+    res.redirect(url);
+  } catch (error) {
+    res.status(500).send('Google sign-in is currently unavailable.');
+  }
+});
+
+// Start linking Google to an existing local account.
+router.get('/auth/google/link', (req, res) => {
+  if (!req.session.user) {
+    return res.status(401).send('Please sign in before linking Google.');
+  }
+
+  if (req.session.user.google_sub) {
+    return res.status(403).send(
+      'This account already uses Google sign-in or has a Google account linked.'
+    );
+  }
+  try {
+    const state = crypto.randomBytes(32).toString('hex');
+
+    req.session.googleOAuthState = state;
+    req.session.googleOAuthMode = 'link';
+
+    const client = getGoogleClient();
+
+    const url = client.generateAuthUrl({
+      access_type: 'online',
+      scope: ['openid', 'email', 'profile'],
+      state,
+      prompt: 'select_account'
+    });
+
+    res.redirect(url);
+  } catch (error) {
+    res.status(500).send('Google account linking is currently unavailable.');
+  }
+});
+
+// Handle Google's OAuth callback.
+router.get('/auth/google/callback', async (req, res) => {
+  const { code, state, error } = req.query;
+
+  const expectedState = req.session.googleOAuthState;
+  const mode = req.session.googleOAuthMode;
+
+  delete req.session.googleOAuthState;
+  delete req.session.googleOAuthMode;
+
+  if (error) {
+    return res.status(400).send('Google sign-in was cancelled or denied.');
+  }
+
+  if (
+    !code ||
+    !state ||
+    !expectedState ||
+    state !== expectedState ||
+    !['login', 'link'].includes(mode)
+  ) {
+    return res.status(403).send('Invalid OAuth state. Please try again.');
+  }
+
+  try {
+    const client = getGoogleClient();
+    const { tokens } = await client.getToken(code);
+
+    if (!tokens.id_token) {
+      return res.status(401).send('Google did not provide a valid identity token.');
+    }
+
+    if (mode === 'link') {
+      if (!req.session.user) {
+        return res.status(401).send('Please sign in again before linking Google.');
+      }
+
+      const result = await authService.linkGoogleAccount(
+        req.session.user.id,
+        tokens.id_token
+      );
+
+      if (result.error) {
+        return res.status(409).send(
+          'This Google account could not be linked. It may already be linked to another account.'
+        );
+      }
+
+      req.session.user = result.user;
+      return res.redirect('/workstations');
+    }
+
+    const result = await authService.authenticateGoogle(tokens.id_token);
+
+    if (result.error === 'ACCOUNT_LINK_REQUIRED') {
+      return res.status(409).send(
+        'An account with this email already exists. Sign in using your existing password first, then link Google from your account.'
+      );
+    }
+
+    if (!result.user) {
+      return res.status(401).send('Google sign-in failed.');
+    }
+
+    req.session.user = result.user;
+    return res.redirect('/workstations');
+  } catch (error) {
+    console.error('Google OAuth error:', error.message);
+    return res.status(500).send(
+      'Google sign-in failed. Please try again.'
+    );
+  }
+});
+
 
 router.get('/login', (req, res) => {
   res.status(200).send(renderLoginPage());

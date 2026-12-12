@@ -731,8 +731,18 @@ router.get('/workstations', async (req, res) => {
       CampusLab
     </a>
 
-    <div class="nav-right">
+      <div class="nav-right">
       <span class="nav-user">${userEmail}</span>
+
+      ${!req.session.user.google_sub ? `
+        <a
+          href="/auth/google/link"
+          style="color: white; text-decoration: none; font-size: 0.88rem;"
+        >
+          Link Google
+        </a>
+      ` : ''}
+
       <button class="logout-button" id="logoutButton" type="button">
         Sign out
       </button>

@@ -58,7 +58,7 @@ async function initDb() {
       CREATE TABLE IF NOT EXISTS users (
         id SERIAL PRIMARY KEY,
         email TEXT UNIQUE NOT NULL,
-        password_hash TEXT NOT NULL,
+        password_hash TEXT,
         role TEXT NOT NULL
       );
 
@@ -81,6 +81,18 @@ async function initDb() {
         start_time TIMESTAMPTZ NOT NULL,
         end_time TIMESTAMPTZ NOT NULL
       );
+    `);
+
+    // Allow existing local accounts to remain unchanged while supporting Google-only accounts.
+    await db.query(`
+      ALTER TABLE users
+      ALTER COLUMN password_hash DROP NOT NULL
+    `);
+
+    // Store Google's unique, verified account identifier.
+    await db.query(`
+      ALTER TABLE users
+      ADD COLUMN IF NOT EXISTS google_sub TEXT UNIQUE
     `);
 
     const passwordHash = await bcrypt.hash('password123', 10);

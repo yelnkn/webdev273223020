@@ -99,6 +99,37 @@ async function getBookingsByUser(userId) {
   }
 }
 
+async function getAllBookings() {
+  let conn;
+
+  try {
+    conn = await db.getDb();
+
+    const bookings = await db.all(
+      conn,
+      `SELECT
+         bookings.id,
+         bookings.user_id,
+         users.email AS booked_by,
+         bookings.workstation_id,
+         workstations.name AS workstation_name,
+         labs.id AS lab_id,
+         labs.name AS lab_name,
+         bookings.start_time,
+         bookings.end_time
+       FROM bookings
+       INNER JOIN users ON users.id = bookings.user_id
+       INNER JOIN workstations ON workstations.id = bookings.workstation_id
+       INNER JOIN labs ON labs.id = workstations.lab_id
+       ORDER BY bookings.start_time ASC`
+    );
+
+    return bookings.map(normalizeBooking);
+  } finally {
+    if (conn) conn.release();
+  }
+}
+
 async function getBookingById(bookingId) {
   let conn;
 
@@ -136,6 +167,7 @@ async function deleteBooking(bookingId) {
 module.exports = {
   createBooking,
   getBookingsByUser,
+  getAllBookings,
   getBookingById,
   deleteBooking
 };

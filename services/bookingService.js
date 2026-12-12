@@ -102,6 +102,10 @@ async function listUserBookings(userId) {
   return await bookingRepository.getBookingsByUser(userId);
 }
 
+async function listAllBookings() {
+  return await bookingRepository.getAllBookings();
+}
+
 async function cancelBooking({ bookingId, userId }) {
   if (!userId || !bookingId) {
     const error = new Error('User ID and Booking ID are required');
@@ -128,5 +132,6 @@ async function cancelBooking({ bookingId, userId }) {
 module.exports = {
   createBooking,
   listUserBookings,
+  listAllBookings,
   cancelBooking
 };

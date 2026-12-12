@@ -381,3 +381,22 @@ test('Rejects cancellation without a user ID or booking ID', async () => {
     'INVALID_INPUT'
   );
 });
+
+test('[AC-29] Lists all bookings with laboratory, workstation and account details', async () => {
+  const times = futureRange(500);
+  await bookingService.createBooking({
+    userId: 1,
+    workstationId: 1,
+    ...times
+  });
+
+  const bookings = await bookingService.listAllBookings();
+  const booking = bookings.find(item => item.user_id === 1);
+
+  assert.ok(booking);
+  assert.equal(booking.lab_name, 'Main Computer Lab');
+  assert.equal(booking.workstation_name, 'Workstation 1');
+  assert.equal(booking.booked_by, 'student@example.com');
+  assert.ok(booking.start_time);
+  assert.ok(booking.end_time);
+});

@@ -115,6 +115,8 @@ The workstation page HTML is generated directly inside routes/workstationRoutes.
 - [AC-26] An unauthenticated user attempting to cancel a booking receives HTTP 401 Unauthorized.
 - [AC-27] Successful cancellation of a booking returns HTTP 204 No Content.
 - [AC-28] The UI allows an authenticated user to create and cancel bookings, and displays loading, empty, and error states.
+- [AC-29] Authenticated users can view all bookings with laboratory, workstation, date, time, and booking-owner email, with filters by laboratory and date.
+- [AC-30] The system seeds additional named laboratories with one workstation each, without creating duplicates on subsequent initialization.
 
 ## Traceability
 
@@ -130,6 +132,8 @@ The workstation page HTML is generated directly inside routes/workstationRoutes.
 | AC-26 | tests/bookingRoutes.test.js |
 | AC-27 | tests/bookingService.test.js, tests/bookingRoutes.test.js |
 | AC-28 | Manual browser verification |
+| AC-29 | tests/bookingService.test.js, tests/bookingRoutes.test.js |
+| AC-30 | Manual database verification; seeded by data/db.js |
 
 ## Spec vs Result
 

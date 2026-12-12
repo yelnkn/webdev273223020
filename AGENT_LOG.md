@@ -68,3 +68,10 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
 - Specified single connection transaction lifecycle (`BEGIN IMMEDIATE` to `COMMIT`/`ROLLBACK`) for SQLite concurrency safety.
 - Mapped individual test names for every AC-13 through AC-28 without grouping.
 
+
+
+## 2026-12-12 · All bookings and expanded labs
+- Goal: Let authenticated users inspect every reservation, including its laboratory, workstation, time range, and booking account; seed additional laboratories.
+- Changed: Added an authenticated all-bookings API and dashboard table with laboratory/date filters; added joined booking details; seeded Programming, Networking, Multimedia, and Engineering labs with one workstation each using conflict-safe inserts.
+- Tests: Added AC-29 all-bookings service/route tests and AC-30 idempotent seed test.
+- Verification: JavaScript syntax checks passed. Full tests and coverage require the project's configured test database and were not run in this packaged workspace.

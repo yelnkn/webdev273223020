@@ -517,6 +517,58 @@ router.get('/workstations', async (req, res) => {
       opacity: 0.6;
     }
 
+
+    .all-bookings-panel {
+      margin-top: 22px;
+    }
+
+    .booking-filters {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 18px 0;
+    }
+
+    .booking-filters label {
+      margin: 0 0 6px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .all-bookings-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 700px;
+      font-size: 0.84rem;
+    }
+
+    .all-bookings-table th,
+    .all-bookings-table td {
+      padding: 12px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .all-bookings-table th {
+      color: var(--muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .all-bookings-table td {
+      color: var(--text);
+    }
+
+    @media (max-width: 700px) {
+      .booking-filters {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .booking-list {
       display: grid;
       gap: 12px;
@@ -862,6 +914,44 @@ router.get('/workstations', async (req, res) => {
         <p id="listMessage" class="message" role="status" aria-live="polite"></p>
       </div>
     </section>
+
+    <section class="panel all-bookings-panel" aria-labelledby="allBookingsHeading">
+      <h2 class="panel-heading" id="allBookingsHeading">All bookings</h2>
+      <p class="panel-description">See reservations across every laboratory, including who made each booking.
+      </p>
+
+      <div class="booking-filters">
+        <div>
+          <label for="allBookingsLab">Filter by laboratory</label>
+          <select id="allBookingsLab">
+            <option value="">All laboratories</option>
+            ${labs.map(lab => `<option value="${escapeHtml(lab.id)}">${escapeHtml(lab.name)}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label for="allBookingsDate">Filter by date</label>
+          <input type="date" id="allBookingsDate">
+        </div>
+      </div>
+
+      <p id="allBookingsLoading" class="muted" role="status">Loading all bookings...</p>
+      <div class="table-wrap">
+        <table class="all-bookings-table">
+          <thead>
+            <tr>
+              <th>Laboratory</th>
+              <th>Workstation</th>
+              <th>Date</th>
+              <th>From</th>
+              <th>Until</th>
+              <th>Booked by</th>
+            </tr>
+          </thead>
+          <tbody id="allBookingsRows"></tbody>
+        </table>
+      </div>
+      <p id="allBookingsMessage" class="message" role="status" aria-live="polite"></p>
+    </section>
   </main>
 
   <footer class="footer">
@@ -877,6 +967,12 @@ router.get('/workstations', async (req, res) => {
     const submitButton = document.getElementById('submitButton');
     const bookingCount = document.getElementById('bookingCount');
     const workstationSelect = document.getElementById('workstation');
+    const allBookingsRows = document.getElementById('allBookingsRows');
+    const allBookingsLoading = document.getElementById('allBookingsLoading');
+    const allBookingsMessage = document.getElementById('allBookingsMessage');
+    const allBookingsLab = document.getElementById('allBookingsLab');
+    const allBookingsDate = document.getElementById('allBookingsDate');
+    let allBookings = [];
 
     document.getElementById('currentDate').textContent =
       new Date().toLocaleDateString(undefined, {
@@ -946,6 +1042,7 @@ router.get('/workstations', async (req, res) => {
 
           showMessage(listMessage, 'Booking cancelled successfully.', 'success');
           await loadBookings();
+          await loadAllBookings();
         } catch (error) {
           showMessage(listMessage, error.message, 'error');
           cancel.disabled = false;
@@ -994,6 +1091,72 @@ router.get('/workstations', async (req, res) => {
       }
     }
 
+
+    function renderAllBookings() {
+      const selectedLab = allBookingsLab.value;
+      const selectedDate = allBookingsDate.value;
+      const filtered = allBookings.filter(booking => {
+        const matchesLab = !selectedLab || String(booking.lab_id) === selectedLab;
+        const matchesDate = !selectedDate ||
+          new Date(booking.start_time).toLocaleDateString('en-CA') === selectedDate;
+        return matchesLab && matchesDate;
+      });
+
+      allBookingsRows.innerHTML = '';
+
+      if (filtered.length === 0) {
+        showMessage(
+          allBookingsMessage,
+          allBookings.length === 0
+            ? 'There are no bookings yet.'
+            : 'No bookings match these filters.',
+          'muted'
+        );
+        return;
+      }
+
+      showMessage(allBookingsMessage, '', '');
+
+      filtered.forEach(booking => {
+        const row = document.createElement('tr');
+        const values = [
+          booking.lab_name,
+          booking.workstation_name,
+          new Date(booking.start_time).toLocaleDateString(),
+          new Date(booking.start_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          new Date(booking.end_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          booking.booked_by
+        ];
+
+        values.forEach(value => {
+          const cell = document.createElement('td');
+          cell.textContent = value;
+          row.appendChild(cell);
+        });
+
+        allBookingsRows.appendChild(row);
+      });
+    }
+
+    async function loadAllBookings() {
+      allBookingsLoading.textContent = 'Loading all bookings...';
+      allBookingsRows.innerHTML = '';
+
+      try {
+        const response = await fetch('/bookings/all');
+        if (!response.ok) {
+          throw new Error('Unable to load all bookings. Please try again.');
+        }
+
+        allBookings = await response.json();
+        allBookingsLoading.textContent = '';
+        renderAllBookings();
+      } catch (error) {
+        allBookingsLoading.textContent = '';
+        showMessage(allBookingsMessage, error.message, 'error');
+      }
+    }
+
     document.querySelectorAll('.select-workstation').forEach(button => {
       button.addEventListener('click', () => {
         workstationSelect.value = button.dataset.workstation;
@@ -1004,6 +1167,9 @@ router.get('/workstations', async (req, res) => {
         workstationSelect.focus();
       });
     });
+
+    allBookingsLab.addEventListener('change', renderAllBookings);
+    allBookingsDate.addEventListener('change', renderAllBookings);
 
     bookingForm.addEventListener('submit', async event => {
       event.preventDefault();
@@ -1048,6 +1214,7 @@ router.get('/workstations', async (req, res) => {
         );
 
         await loadBookings();
+        await loadAllBookings();
       } catch (error) {
         showMessage(bookingMessage, error.message, 'error');
       } finally {
@@ -1069,6 +1236,7 @@ router.get('/workstations', async (req, res) => {
     });
 
     loadBookings();
+    loadAllBookings();
   </script>
 </body>
 </html>`;

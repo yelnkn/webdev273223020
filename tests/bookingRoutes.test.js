@@ -226,3 +226,28 @@ test('[AC-26] Unauthenticated users cannot cancel bookings', async () => {
 
   assert.equal(res.status, 401);
 });
+
+
+test('[AC-29] Authenticated users can view all bookings and who created them', async () => {
+  const res = await fetch(`${baseUrl}/bookings/all`, {
+    headers: { cookie }
+  });
+
+  assert.equal(res.status, 200);
+
+  const bookings = await res.json();
+  assert.ok(Array.isArray(bookings));
+  assert.ok(bookings.length > 0);
+  assert.ok(bookings.some(booking =>
+    booking.lab_name &&
+    booking.workstation_name &&
+    booking.booked_by &&
+    booking.start_time &&
+    booking.end_time
+  ));
+});
+
+test('[AC-29] Unauthenticated users cannot view all bookings', async () => {
+  const res = await fetch(`${baseUrl}/bookings/all`);
+  assert.equal(res.status, 401);
+});

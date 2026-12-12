@@ -40,6 +40,20 @@ router.post('/bookings', async (req, res) => {
   }
 });
 
+// List all bookings for authenticated users.
+router.get('/bookings/all', async (req, res) => {
+  if (!req.session || !req.session.user) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+
+  try {
+    const bookings = await bookingService.listAllBookings();
+    return res.status(200).json(bookings);
+  } catch (error) {
+    return res.status(500).json({ error: 'Internal Server Error' });
+  }
+});
+
 // List the logged-in user's bookings
 router.get('/bookings', async (req, res) => {
   if (!req.session || !req.session.user) {

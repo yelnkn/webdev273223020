@@ -64,3 +64,32 @@ test('[AC-13] Database migration creates bookings table with correct foreign key
     connection.release();
   }
 });
+
+
+test('[AC-30] Database initialization seeds additional laboratories idempotently', async () => {
+  await initDb();
+  await initDb();
+
+  const connection = await getDb();
+  try {
+    const result = await connection.query(`
+      SELECT labs.name, COUNT(workstations.id)::int AS workstation_count
+      FROM labs
+      LEFT JOIN workstations ON workstations.lab_id = labs.id
+      WHERE labs.name IN (
+        'Main Computer Lab',
+        'Programming Lab',
+        'Networking Lab',
+        'Multimedia Lab',
+        'Engineering Lab'
+      )
+      GROUP BY labs.name
+      ORDER BY labs.name
+    `);
+
+    assert.equal(result.rows.length, 5);
+    assert.ok(result.rows.every(lab => lab.workstation_count >= 1));
+  } finally {
+    connection.release();
+  }
+});

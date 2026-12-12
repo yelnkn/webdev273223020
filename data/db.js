@@ -122,6 +122,35 @@ async function initDb() {
        ON CONFLICT (lab_id, name) DO NOTHING`,
       [lab.rows[0].id, 'Workstation 1']
     );
+
+    // Seed additional teaching laboratories and one workstation in each.
+    const additionalLabs = [
+      'Programming Lab',
+      'Networking Lab',
+      'Multimedia Lab',
+      'Engineering Lab'
+    ];
+
+    for (const labName of additionalLabs) {
+      await db.query(
+        `INSERT INTO labs (name)
+         VALUES ($1)
+         ON CONFLICT (name) DO NOTHING`,
+        [labName]
+      );
+
+      const additionalLab = await db.query(
+        'SELECT id FROM labs WHERE name = $1',
+        [labName]
+      );
+
+      await db.query(
+        `INSERT INTO workstations (lab_id, name)
+         VALUES ($1, $2)
+         ON CONFLICT (lab_id, name) DO NOTHING`,
+        [additionalLab.rows[0].id, 'Workstation 1']
+      );
+    }
   } finally {
     db.release();
   }

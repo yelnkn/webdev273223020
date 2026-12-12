@@ -110,6 +110,26 @@ router.get('/workstations', async (req, res) => {
 
   <style>
     :root {
+      --text-xs: 0.75rem;
+      --text-sm: 0.8125rem;
+      --text-base: 0.875rem;
+      --text-md: 1rem;
+      --text-lg: 1.25rem;
+      --text-xl: 1.625rem;
+      --text-2xl: 2rem;
+      --text-3xl: 2.5rem;
+      --text-display: clamp(2rem, 4vw, 2.8rem);
+      --space-0: 2px;
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+      --space-8: 32px;
+      --space-10: 40px;
+      --space-12: 48px;
+      --space-16: 64px;
       --navy: #14263d;
       --navy-light: #203b59;
       --teal: #217770;
@@ -147,7 +167,7 @@ router.get('/workstations', async (req, res) => {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 20px;
+      gap: var(--space-5);
       background: var(--navy);
       color: white;
     }
@@ -155,10 +175,10 @@ router.get('/workstations', async (req, res) => {
     .brand {
       display: flex;
       align-items: center;
-      gap: 11px;
+      gap: var(--space-3);
       color: white;
       text-decoration: none;
-      font-size: 1.25rem;
+      font-size: var(--text-lg);
       font-weight: 750;
       letter-spacing: -0.5px;
     }
@@ -180,16 +200,16 @@ router.get('/workstations', async (req, res) => {
     .nav-right {
       display: flex;
       align-items: center;
-      gap: 20px;
+      gap: var(--space-5);
     }
 
     .nav-user {
       color: #d3dce6;
-      font-size: 0.88rem;
+      font-size: var(--text-base);
     }
 
     .logout-button {
-      padding: 9px 16px;
+      padding: var(--space-2) var(--space-4);
       color: white;
       background: transparent;
       border: 1px solid #63758a;
@@ -204,21 +224,21 @@ router.get('/workstations', async (req, res) => {
     main {
       width: min(1120px, calc(100% - 40px));
       margin: 0 auto;
-      padding: 42px 0 65px;
+      padding: var(--space-10) 0 var(--space-16);
     }
 
     .welcome {
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
-      gap: 20px;
-      margin-bottom: 30px;
+      gap: var(--space-5);
+      margin-bottom: var(--space-8);
     }
 
     .eyebrow {
-      margin: 0 0 7px;
+      margin: 0 0 var(--space-2);
       color: var(--teal-dark);
-      font-size: 0.76rem;
+      font-size: var(--text-xs);
       font-weight: 750;
       letter-spacing: 1.4px;
       text-transform: uppercase;
@@ -228,35 +248,35 @@ router.get('/workstations', async (req, res) => {
       margin: 0;
       color: var(--navy);
       font-family: Georgia, "Times New Roman", serif;
-      font-size: clamp(2rem, 4vw, 2.8rem);
+      font-size: var(--text-display);
       font-weight: 500;
       letter-spacing: -0.7px;
       line-height: 1.2;
     }
 
     .welcome-text {
-      margin: 9px 0 0;
+      margin: var(--space-2) 0 0;
       color: var(--muted);
     }
 
     .date-note {
       color: var(--muted);
-      font-size: 0.88rem;
+      font-size: var(--text-base);
       white-space: nowrap;
     }
 
     .stats {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 17px;
-      margin-bottom: 38px;
+      gap: var(--space-4);
+      margin-bottom: var(--space-10);
     }
 
     .stat-card {
       display: flex;
       align-items: center;
-      gap: 16px;
-      padding: 21px;
+      gap: var(--space-4);
+      padding: var(--space-5);
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -281,43 +301,43 @@ router.get('/workstations', async (req, res) => {
 
     .stat-number {
       color: var(--navy);
-      font-size: 1.65rem;
+      font-size: var(--text-xl);
       font-weight: 750;
       line-height: 1.2;
     }
 
     .stat-label {
-      margin-top: 3px;
+      margin-top: var(--space-0);
       color: var(--muted);
-      font-size: 0.85rem;
+      font-size: var(--text-sm);
     }
 
     .section-heading {
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
-      gap: 15px;
-      margin-bottom: 17px;
+      gap: var(--space-4);
+      margin-bottom: var(--space-4);
     }
 
     .section-heading h2 {
       margin: 0;
       color: var(--navy);
       font-family: Georgia, "Times New Roman", serif;
-      font-size: 1.65rem;
+      font-size: var(--text-xl);
       font-weight: 500;
     }
 
     .section-heading p {
-      margin: 4px 0 0;
+      margin: var(--space-1) 0 0;
       color: var(--muted);
-      font-size: 0.9rem;
+      font-size: var(--text-base);
     }
 
     .lab-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 18px;
+      gap: var(--space-4);
     }
 
     .lab-card {
@@ -331,8 +351,8 @@ router.get('/workstations', async (req, res) => {
     .lab-heading {
       display: flex;
       align-items: center;
-      gap: 13px;
-      padding: 19px 21px;
+      gap: var(--space-3);
+      padding: var(--space-5) var(--space-5);
       background: #f9fbfc;
       border-bottom: 1px solid var(--border);
     }
@@ -356,24 +376,24 @@ router.get('/workstations', async (req, res) => {
     .lab-heading h3 {
       margin: 0;
       color: var(--navy);
-      font-size: 1.02rem;
+      font-size: var(--text-md);
     }
 
     .lab-heading p {
-      margin: 2px 0 0;
+      margin: var(--space-0) 0 0;
       color: var(--muted);
-      font-size: 0.82rem;
+      font-size: var(--text-sm);
     }
 
     .workstation-list {
-      padding: 8px 18px;
+      padding: var(--space-2) var(--space-4);
     }
 
     .workstation-card {
       display: flex;
       align-items: center;
-      gap: 11px;
-      padding: 15px 3px;
+      gap: var(--space-3);
+      padding: var(--space-4) var(--space-0);
       border-bottom: 1px solid #edf0f3;
     }
 
@@ -405,32 +425,32 @@ router.get('/workstations', async (req, res) => {
     .workstation-info h4 {
       margin: 0;
       color: var(--text);
-      font-size: 0.91rem;
+      font-size: var(--text-base);
     }
 
     .workstation-info p {
-      margin: 3px 0 0;
+      margin: var(--space-0) 0 0;
       color: var(--muted);
-      font-size: 0.75rem;
+      font-size: var(--text-xs);
     }
 
     .status-tag {
-      padding: 4px 8px;
+      padding: var(--space-1) var(--space-2);
       color: var(--green);
       background: var(--green-bg);
       border-radius: 20px;
-      font-size: 0.72rem;
+      font-size: var(--text-xs);
       font-weight: 700;
       white-space: nowrap;
     }
 
     .select-workstation {
-      padding: 7px 11px;
+      padding: var(--space-2) var(--space-3);
       color: var(--teal-dark);
       background: white;
       border: 1px solid #b7d5d0;
       border-radius: 7px;
-      font-size: 0.8rem;
+      font-size: var(--text-sm);
       font-weight: 650;
       cursor: pointer;
     }
@@ -444,13 +464,13 @@ router.get('/workstations', async (req, res) => {
     .booking-layout {
       display: grid;
       grid-template-columns: 1fr 0.9fr;
-      gap: 20px;
-      margin-top: 38px;
+      gap: var(--space-5);
+      margin-top: var(--space-10);
       align-items: start;
     }
 
     .panel {
-      padding: 25px;
+      padding: var(--space-6);
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -461,28 +481,28 @@ router.get('/workstations', async (req, res) => {
       margin: 0;
       color: var(--navy);
       font-family: Georgia, "Times New Roman", serif;
-      font-size: 1.45rem;
+      font-size: var(--text-lg);
       font-weight: 500;
     }
 
     .panel-description {
-      margin: 5px 0 21px;
+      margin: var(--space-1) 0 var(--space-5);
       color: var(--muted);
-      font-size: 0.87rem;
+      font-size: var(--text-base);
     }
 
     label {
       display: block;
-      margin: 16px 0 7px;
+      margin: var(--space-4) 0 var(--space-2);
       color: var(--text);
-      font-size: 0.87rem;
+      font-size: var(--text-base);
       font-weight: 650;
     }
 
     input, select {
       width: 100%;
       min-height: 47px;
-      padding: 10px 12px;
+      padding: var(--space-2) var(--space-3);
       color: var(--text);
       background: #fbfcfd;
       border: 1px solid #d8e0e7;
@@ -498,7 +518,7 @@ router.get('/workstations', async (req, res) => {
     .primary-button {
       width: 100%;
       min-height: 49px;
-      margin-top: 23px;
+      margin-top: var(--space-6);
       color: white;
       background: var(--teal);
       border: none;
@@ -519,18 +539,18 @@ router.get('/workstations', async (req, res) => {
 
 
     .all-bookings-panel {
-      margin-top: 22px;
+      margin-top: var(--space-5);
     }
 
     .booking-filters {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      margin: 18px 0;
+      gap: var(--space-3);
+      margin: var(--space-4) 0;
     }
 
     .booking-filters label {
-      margin: 0 0 6px;
+      margin: 0 0 var(--space-1);
     }
 
     .table-wrap {
@@ -541,12 +561,12 @@ router.get('/workstations', async (req, res) => {
       width: 100%;
       border-collapse: collapse;
       min-width: 700px;
-      font-size: 0.84rem;
+      font-size: var(--text-sm);
     }
 
     .all-bookings-table th,
     .all-bookings-table td {
-      padding: 12px 10px;
+      padding: var(--space-3) var(--space-2);
       text-align: left;
       border-bottom: 1px solid var(--border);
       white-space: nowrap;
@@ -554,7 +574,7 @@ router.get('/workstations', async (req, res) => {
 
     .all-bookings-table th {
       color: var(--muted);
-      font-size: 0.74rem;
+      font-size: var(--text-xs);
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
@@ -571,11 +591,11 @@ router.get('/workstations', async (req, res) => {
 
     .booking-list {
       display: grid;
-      gap: 12px;
+      gap: var(--space-3);
     }
 
     .booking-item {
-      padding: 15px;
+      padding: var(--space-4);
       background: #fbfcfd;
       border: 1px solid var(--border);
       border-radius: 9px;
@@ -585,7 +605,7 @@ router.get('/workstations', async (req, res) => {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: var(--space-2);
     }
 
     .booking-name {
@@ -594,15 +614,15 @@ router.get('/workstations', async (req, res) => {
     }
 
     .booking-date {
-      margin-top: 8px;
+      margin-top: var(--space-2);
       color: var(--muted);
-      font-size: 0.83rem;
+      font-size: var(--text-sm);
     }
 
     .booking-time {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: var(--space-2);
     }
 
     .booking-time svg {
@@ -611,13 +631,13 @@ router.get('/workstations', async (req, res) => {
     }
 
     .cancel-button {
-      margin-top: 12px;
-      padding: 7px 12px;
+      margin-top: var(--space-3);
+      padding: var(--space-2) var(--space-3);
       color: var(--red);
       background: white;
       border: 1px solid #e8caca;
       border-radius: 7px;
-      font-size: 0.8rem;
+      font-size: var(--text-sm);
       font-weight: 650;
       cursor: pointer;
     }
@@ -627,8 +647,8 @@ router.get('/workstations', async (req, res) => {
     }
 
     .message {
-      margin: 14px 0 0;
-      font-size: 0.87rem;
+      margin: var(--space-3) 0 0;
+      font-size: var(--text-base);
     }
 
     .success {
@@ -644,7 +664,7 @@ router.get('/workstations', async (req, res) => {
     }
 
     .empty-panel {
-      padding: 35px 20px;
+      padding: var(--space-8) var(--space-5);
       color: var(--muted);
       background: var(--surface);
       border: 1px dashed #cbd5df;
@@ -653,29 +673,29 @@ router.get('/workstations', async (req, res) => {
     }
 
     .empty-panel h3 {
-      margin: 10px 0 4px;
+      margin: var(--space-2) 0 var(--space-1);
       color: var(--navy);
     }
 
     .empty-panel p {
       margin: 0;
-      font-size: 0.9rem;
+      font-size: var(--text-base);
     }
 
     .empty-icon {
-      font-size: 2rem;
+      font-size: var(--text-2xl);
     }
 
     .empty-note {
       color: var(--muted);
-      font-size: 0.88rem;
+      font-size: var(--text-base);
     }
 
     .footer {
-      padding: 20px;
+      padding: var(--space-5);
       color: var(--muted);
       border-top: 1px solid var(--border);
-      font-size: 0.82rem;
+      font-size: var(--text-sm);
       text-align: center;
     }
 
@@ -694,22 +714,22 @@ router.get('/workstations', async (req, res) => {
       }
 
       .stats {
-        gap: 10px;
+        gap: var(--space-2);
       }
 
       .stat-card {
-        padding: 15px;
+        padding: var(--space-4);
       }
     }
 
     @media (max-width: 560px) {
       .navbar {
-        padding: 12px 18px;
+        padding: var(--space-3) var(--space-4);
         min-height: 65px;
       }
 
       .nav-right {
-        gap: 9px;
+        gap: var(--space-2);
       }
 
       .nav-user {
@@ -718,7 +738,7 @@ router.get('/workstations', async (req, res) => {
 
       main {
         width: calc(100% - 28px);
-        padding-top: 30px;
+        padding-top: var(--space-8);
       }
 
       .welcome {
@@ -727,7 +747,7 @@ router.get('/workstations', async (req, res) => {
 
       .date-note {
         display: block;
-        margin-top: 10px;
+        margin-top: var(--space-2);
       }
 
       .stats {
@@ -735,7 +755,7 @@ router.get('/workstations', async (req, res) => {
       }
 
       .stat-card {
-        padding: 13px 16px;
+        padding: var(--space-3) var(--space-4);
       }
 
       .stat-icon {
@@ -750,12 +770,115 @@ router.get('/workstations', async (req, res) => {
       }
 
       .panel {
-        padding: 20px;
+        padding: var(--space-5);
       }
 
       .workstation-card {
         flex-wrap: wrap;
       }
+    }
+
+    /* Booking suggestions (the model feature). */
+    .suggest-panel {
+      margin-bottom: var(--space-6);
+    }
+
+    .suggest-row {
+      display: flex;
+      gap: var(--space-3);
+      align-items: stretch;
+    }
+
+    .suggest-row input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .suggest-button {
+      width: auto;
+      margin-top: 0;
+      padding: 0 var(--space-6);
+      white-space: nowrap;
+    }
+
+    .suggest-note {
+      margin: var(--space-4) 0 var(--space-3);
+      color: var(--muted);
+      font-size: var(--text-sm);
+    }
+
+    .suggest-results {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+      gap: var(--space-3);
+    }
+
+    .suggestion-card {
+      display: grid;
+      gap: var(--space-2);
+      padding: var(--space-4);
+      background: #fafbfc;
+      border: 1px dashed #9fb3c8;
+      border-radius: 10px;
+    }
+
+    .suggestion-tag {
+      justify-self: start;
+      padding: var(--space-1) var(--space-2);
+      color: var(--navy);
+      background: #e6edf5;
+      border-radius: 20px;
+      font-size: var(--text-xs);
+      font-weight: 700;
+    }
+
+    .suggestion-place {
+      font-weight: 700;
+    }
+
+    .suggestion-time {
+      color: var(--muted);
+      font-size: var(--text-sm);
+    }
+
+    .suggestion-book {
+      min-height: 44px;
+      color: var(--teal-dark);
+      background: white;
+      border: 1px solid #b7d5d0;
+      border-radius: 7px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    @media (max-width: 560px) {
+      .suggest-row {
+        flex-direction: column;
+      }
+
+      .suggest-button {
+        width: 100%;
+      }
+    }
+
+    /* Reserve space for content that arrives after the page loads, so nothing
+       below it jumps when the bookings come in (docs/UI.md). */
+    #bookingList {
+      height: 17rem;
+      overflow-y: auto;
+      align-content: start;
+    }
+
+    .table-wrap {
+      height: 14rem;
+      overflow-y: auto;
+    }
+
+    #loadingMessage,
+    #listMessage,
+    #allBookingsLoading,
+    #allBookingsMessage {
+      min-height: 1.5em;
     }
 
     /* Touch targets: at least 44px tall (docs/UI.md). */
@@ -797,7 +920,7 @@ router.get('/workstations', async (req, res) => {
       ${!req.session.user.google_sub ? `
         <a
           href="/auth/google/link"
-          style="color: white; text-decoration: none; font-size: 0.88rem; display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px;"
+          style="color: white; text-decoration: none; font-size: var(--text-base); display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-2);"
         >
           Link Google
         </a>
@@ -877,6 +1000,29 @@ router.get('/workstations', async (req, res) => {
       <div class="lab-grid">
         ${workstationCards}
       </div>
+    </section>
+
+    <section class="panel suggest-panel" aria-labelledby="suggestHeading">
+      <h2 class="panel-heading" id="suggestHeading">Find a time with the assistant</h2>
+      <p class="panel-description">
+        Say when you are free, for example "this weekend afternoon" or "tomorrow morning for 3 hours".
+        The assistant reads your message; the app then checks which workstations are really free.
+      </p>
+
+      <form id="suggestForm">
+        <label for="suggestText">When are you free?</label>
+        <div class="suggest-row">
+          <input type="text" id="suggestText" maxlength="300" required
+            placeholder="e.g. I'm free this weekend afternoon">
+          <button type="submit" class="primary-button suggest-button" id="suggestButton">
+            Suggest times
+          </button>
+        </div>
+      </form>
+
+      <p id="suggestStatus" class="message" role="status" aria-live="polite"></p>
+      <p id="suggestNote" class="suggest-note" hidden></p>
+      <div id="suggestResults" class="suggest-results"></div>
     </section>
 
     <section class="booking-layout">
@@ -1240,6 +1386,124 @@ router.get('/workstations', async (req, res) => {
         }
       } catch (error) {
         alert('Unable to sign out. Please try again.');
+      }
+    });
+
+    // ---- booking suggestions (the model feature) ----
+    const suggestForm = document.getElementById('suggestForm');
+    const suggestText = document.getElementById('suggestText');
+    const suggestButton = document.getElementById('suggestButton');
+    const suggestStatus = document.getElementById('suggestStatus');
+    const suggestNote = document.getElementById('suggestNote');
+    const suggestResults = document.getElementById('suggestResults');
+
+    function createSuggestionCard(suggestion) {
+      const card = document.createElement('article');
+      card.className = 'suggestion-card';
+
+      const tag = document.createElement('span');
+      tag.className = 'suggestion-tag';
+      tag.textContent = 'Suggestion';
+
+      const place = document.createElement('div');
+      place.className = 'suggestion-place';
+      place.textContent = suggestion.labName + ' · ' + suggestion.workstationName;
+
+      const time = document.createElement('div');
+      time.className = 'suggestion-time';
+      time.textContent = formatDate(suggestion.startTime) + ' – ' +
+        new Date(suggestion.endTime).toLocaleTimeString(undefined, { timeStyle: 'short' });
+
+      const book = document.createElement('button');
+      book.type = 'button';
+      book.className = 'suggestion-book';
+      book.textContent = 'Book this';
+      book.setAttribute('aria-label', 'Book ' + place.textContent + ', ' + time.textContent);
+
+      book.addEventListener('click', async () => {
+        book.disabled = true;
+        book.textContent = 'Booking...';
+
+        try {
+          const response = await fetch('/bookings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              workstationId: suggestion.workstationId,
+              startAt: suggestion.startTime,
+              endAt: suggestion.endTime
+            })
+          });
+          const result = await response.json();
+
+          if (!response.ok) {
+            throw new Error(result.error || 'Booking failed. Please try again.');
+          }
+
+          card.remove();
+          showMessage(suggestStatus, 'Booked: ' + place.textContent + ', ' + time.textContent + '.', 'success');
+          await loadBookings();
+          await loadAllBookings();
+        } catch (error) {
+          book.disabled = false;
+          book.textContent = 'Book this';
+          showMessage(suggestStatus, error.message, 'error');
+        }
+      });
+
+      card.append(tag, place, time, book);
+      return card;
+    }
+
+    suggestForm.addEventListener('submit', async event => {
+      event.preventDefault();
+
+      suggestButton.disabled = true;
+      suggestButton.textContent = 'Thinking...';
+      showMessage(suggestStatus, 'Asking the assistant. This can take a few seconds.', 'muted');
+      suggestNote.hidden = true;
+      suggestResults.innerHTML = '';
+
+      try {
+        const response = await fetch('/suggestions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: suggestText.value })
+        });
+        const result = await response.json();
+
+        if (response.status === 400) {
+          showMessage(suggestStatus, result.error, 'error');
+          return;
+        }
+
+        if (!response.ok) {
+          throw new Error('request failed');
+        }
+
+        suggestNote.textContent = result.source === 'model'
+          ? 'Suggested by the AI assistant from your message. Free workstations were checked against current bookings.'
+          : 'The AI assistant is not available right now, so these times come from a simple keyword match. Free workstations were checked against current bookings.';
+        suggestNote.hidden = false;
+
+        if (result.suggestions.length === 0) {
+          showMessage(suggestStatus, 'No workstation is free in those times. Try another day or time.', 'muted');
+          return;
+        }
+
+        showMessage(suggestStatus, result.suggestions.length + ' times found. Choose one to book it.', '');
+        result.suggestions.forEach(suggestion => {
+          suggestResults.appendChild(createSuggestionCard(suggestion));
+        });
+      } catch (error) {
+        showMessage(
+          suggestStatus,
+          'The assistant could not suggest times right now. You can still book a workstation below.',
+          'error'
+        );
+      } finally {
+        suggestButton.disabled = false;
+        suggestButton.textContent = 'Suggest times';
       }
     });
 

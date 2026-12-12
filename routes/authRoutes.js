@@ -32,6 +32,26 @@ function renderLoginPage(message = '') {
 
   <style>
     :root {
+      --text-xs: 0.75rem;
+      --text-sm: 0.8125rem;
+      --text-base: 0.875rem;
+      --text-md: 1rem;
+      --text-lg: 1.25rem;
+      --text-xl: 1.625rem;
+      --text-2xl: 2rem;
+      --text-3xl: 2.5rem;
+      --text-display: clamp(2.5rem, 5vw, 3.8rem);
+      --space-0: 2px;
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+      --space-8: 32px;
+      --space-10: 40px;
+      --space-12: 48px;
+      --space-16: 64px;
       --navy: #14263d;
       --navy-light: #203b59;
       --teal: #217770;
@@ -69,10 +89,10 @@ function renderLoginPage(message = '') {
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: var(--space-3);
       color: white;
       text-decoration: none;
-      font-size: 1.2rem;
+      font-size: var(--text-lg);
       font-weight: 700;
       letter-spacing: -0.4px;
     }
@@ -95,11 +115,11 @@ function renderLoginPage(message = '') {
       width: min(1120px, calc(100% - 40px));
       min-height: calc(100vh - 76px);
       margin: 0 auto;
-      padding: 65px 0;
+      padding: var(--space-16) 0;
       display: grid;
       grid-template-columns: 1.1fr 0.9fr;
       align-items: center;
-      gap: 75px;
+      gap: var(--space-16);
     }
 
     .intro {
@@ -109,10 +129,10 @@ function renderLoginPage(message = '') {
     .eyebrow {
       display: inline-flex;
       align-items: center;
-      gap: 9px;
-      margin-bottom: 20px;
+      gap: var(--space-2);
+      margin-bottom: var(--space-5);
       color: var(--teal-dark);
-      font-size: 0.78rem;
+      font-size: var(--text-xs);
       font-weight: 700;
       letter-spacing: 1.5px;
       text-transform: uppercase;
@@ -126,10 +146,10 @@ function renderLoginPage(message = '') {
     }
 
     h1 {
-      margin: 0 0 18px;
+      margin: 0 0 var(--space-4);
       color: var(--navy);
       font-family: Georgia, "Times New Roman", serif;
-      font-size: clamp(2.5rem, 5vw, 3.8rem);
+      font-size: var(--text-display);
       font-weight: 500;
       line-height: 1.12;
       letter-spacing: -1.5px;
@@ -138,17 +158,17 @@ function renderLoginPage(message = '') {
     .intro-text {
       max-width: 440px;
       color: var(--muted);
-      font-size: 1.05rem;
+      font-size: var(--text-md);
     }
 
     .illustration {
-      margin-top: 42px;
-      padding: 25px;
+      margin-top: var(--space-10);
+      padding: var(--space-6);
       min-height: 190px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 18px;
+      gap: var(--space-4);
       background: #e7eef0;
       border: 1px solid #dce5e7;
       border-radius: 16px;
@@ -157,7 +177,7 @@ function renderLoginPage(message = '') {
     .book {
       width: 95px;
       height: 112px;
-      padding: 12px;
+      padding: var(--space-3);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -186,7 +206,7 @@ function renderLoginPage(message = '') {
 
     .monitor-screen {
       height: 105px;
-      padding: 12px;
+      padding: var(--space-3);
       background: var(--navy);
       border: 5px solid #304a63;
       border-radius: 9px;
@@ -194,7 +214,7 @@ function renderLoginPage(message = '') {
 
     .screen-line {
       height: 7px;
-      margin: 7px 0;
+      margin: var(--space-2) 0;
       background: #7894a7;
       border-radius: 4px;
     }
@@ -222,16 +242,16 @@ function renderLoginPage(message = '') {
     .feature-list {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 18px;
-      margin-top: 28px;
+      gap: var(--space-4);
+      margin-top: var(--space-6);
     }
 
     .feature {
       display: flex;
       align-items: flex-start;
-      gap: 10px;
+      gap: var(--space-2);
       color: #536274;
-      font-size: 0.9rem;
+      font-size: var(--text-base);
     }
 
     .feature-icon {
@@ -250,7 +270,7 @@ function renderLoginPage(message = '') {
       width: 100%;
       max-width: 430px;
       justify-self: end;
-      padding: 38px;
+      padding: var(--space-10);
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
@@ -261,38 +281,38 @@ function renderLoginPage(message = '') {
       margin: 0;
       color: var(--navy);
       font-family: Georgia, "Times New Roman", serif;
-      font-size: 1.8rem;
+      font-size: var(--text-xl);
       font-weight: 500;
     }
 
     .card-description {
-      margin: 7px 0 28px;
+      margin: var(--space-2) 0 var(--space-6);
       color: var(--muted);
-      font-size: 0.92rem;
+      font-size: var(--text-base);
     }
 
     .error-message {
-      margin-bottom: 20px;
-      padding: 12px 14px;
+      margin-bottom: var(--space-5);
+      padding: var(--space-3) var(--space-3);
       color: var(--danger);
       background: #fff0f0;
       border: 1px solid #f1d0d0;
       border-radius: 8px;
-      font-size: 0.9rem;
+      font-size: var(--text-base);
     }
 
     label {
       display: block;
-      margin: 18px 0 7px;
+      margin: var(--space-4) 0 var(--space-2);
       color: var(--text);
-      font-size: 0.9rem;
+      font-size: var(--text-base);
       font-weight: 650;
     }
 
     input {
       width: 100%;
       min-height: 49px;
-      padding: 12px 14px;
+      padding: var(--space-3) var(--space-3);
       color: var(--text);
       background: #fbfcfd;
       border: 1px solid #d8e0e7;
@@ -310,7 +330,7 @@ function renderLoginPage(message = '') {
     button {
       width: 100%;
       min-height: 50px;
-      margin-top: 27px;
+      margin-top: var(--space-6);
       color: white;
       background: var(--teal);
       border: none;
@@ -332,19 +352,19 @@ function renderLoginPage(message = '') {
     }
 
     .card-footer {
-      margin: 22px 0 0;
-      padding-top: 18px;
+      margin: var(--space-5) 0 0;
+      padding-top: var(--space-4);
       color: var(--muted);
       border-top: 1px solid var(--border);
-      font-size: 0.82rem;
+      font-size: var(--text-sm);
       text-align: center;
     }
 
     @media (max-width: 800px) {
       main {
         grid-template-columns: 1fr;
-        gap: 40px;
-        padding: 45px 0;
+        gap: var(--space-10);
+        padding: var(--space-12) 0;
       }
 
       .intro {
@@ -358,27 +378,27 @@ function renderLoginPage(message = '') {
       }
 
       .illustration {
-        margin-top: 25px;
+        margin-top: var(--space-6);
       }
     }
 
     @media (max-width: 480px) {
       .topbar {
         height: 65px;
-        padding: 0 20px;
+        padding: 0 var(--space-5);
       }
 
       main {
         width: min(100% - 28px, 520px);
-        padding: 35px 0;
+        padding: var(--space-8) 0;
       }
 
       h1 {
-        font-size: 2.5rem;
+        font-size: var(--text-3xl);
       }
 
       .login-card {
-        padding: 25px 21px;
+        padding: var(--space-6) var(--space-5);
       }
 
       .feature-list {
@@ -387,8 +407,8 @@ function renderLoginPage(message = '') {
 
       .illustration {
         min-height: 150px;
-        padding: 18px;
-        gap: 12px;
+        padding: var(--space-4);
+        gap: var(--space-3);
       }
 
       .book {
@@ -573,25 +593,25 @@ function renderRegisterPage(message = '') {
     }
     .card {
       width: min(380px, calc(100% - 40px));
-      padding: 32px;
+      padding: var(--space-8);
       background: white;
       border-radius: 12px;
       box-shadow: 0 5px 20px rgb(20 38 61 / 8%);
     }
     h1 { color: #14263d; }
-    label { display: block; margin-top: 18px; }
+    label { display: block; margin-top: var(--space-4); }
     input {
       box-sizing: border-box;
       width: 100%;
-      padding: 12px;
-      margin-top: 7px;
+      padding: var(--space-3);
+      margin-top: var(--space-2);
       border: 1px solid #e1e6eb;
       border-radius: 6px;
     }
     button {
       width: 100%;
-      padding: 13px;
-      margin-top: 24px;
+      padding: var(--space-3);
+      margin-top: var(--space-6);
       border: none;
       border-radius: 6px;
       background: #27877e;

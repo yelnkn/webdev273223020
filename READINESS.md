@@ -106,7 +106,7 @@ screenshot.
 | Google OAuth on the live site | done | on 2026-12-12 the Render callback URL was registered in Google Cloud and "Continue with Google" signed in on https://campuslab-c3lf.onrender.com, both with the owner's account and with an account that is not on the test-user list |
 | Session cookie `secure` | **gap** | `cookie: { secure: false }` in `app.js`, see section 7 |
 | Rate limiting on `/login` | **gap** | none, see section 7 |
-| Access control between two real accounts on the live site | **PENDING** | sign in as two users and try to cancel the other's booking |
+| Access control between two real accounts on the live site | done | on 2026-12-13, account A (sankolait203) booked Workstation 1 (booking id 3, read with `fetch('/bookings')` in the DevTools console). Signed in as a different account in a private window, `fetch('/bookings/3', {method:'DELETE'})` did not remove it: the booking was still listed for account A afterwards. `DELETE /bookings/7` (no such booking) returned 404 Not Found |
 
 ## 7. Known gaps, ranked by risk
 

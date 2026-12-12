@@ -172,9 +172,14 @@ Screenshot: `docs/screenshots/live-network-waterfall.png`.
   300 × $0.75/1M + 60 × $3.75/1M ≈ $0.00045 per call, under a twentieth of a cent; at the
   2027 price about $0.0009. Thinking tokens, if the model uses them, are billed as output
   and could raise this. On the free tier it costs $0.
-- Status in production: `GEMINI_API_KEY` is set in Render. The first live call timed out
-  and the fallback answered, as designed; the timeout and thinking level were changed
-  after that. Tests never call the provider: under
+- Status in production: working. `GEMINI_API_KEY` is set in Render. The first live call
+  timed out and the fallback answered, as designed; after switching to `thinkingLevel:
+  LOW` and a 12-second timeout, on 2026-12-13 the message "i want to book a lab in the
+  next 2 days im free at night and in the noon" was answered by Gemini within a few
+  seconds with six free slots (12:00 and 13:00, 18:00 and 19:00 on 13 December, and 12:00
+  and 13:00 on 14 December). How I checked: the live dashboard showed "Suggested by the AI
+  assistant from your message". Screenshot: `docs/screenshots/live-suggestions-gemini.png`.
+  Known limit: with four windows the six-slot cap left out the evening of 14 December. Tests never call the provider: under
   `NODE_ENV=test` the route creates no client.
 
 ## 9. The MCP server in production

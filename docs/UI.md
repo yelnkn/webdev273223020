@@ -82,3 +82,4 @@ A screen that only handles "it worked" is a screen that lies to the user on the 
 | Model feature: fallback | ![fallback](screenshots/suggest-fallback.png) |
 | Model feature: nothing free | ![empty](screenshots/suggest-empty.png) |
 | Model feature: failed | ![failed](screenshots/suggest-failed.png) |
+| Model feature on the live site (Gemini) | ![live](screenshots/live-suggestions-gemini.png) |

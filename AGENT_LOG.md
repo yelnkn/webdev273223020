@@ -75,3 +75,10 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
 - Changed: Added an authenticated all-bookings API and dashboard table with laboratory/date filters; added joined booking details; seeded Programming, Networking, Multimedia, and Engineering labs with one workstation each using conflict-safe inserts.
 - Tests: Added AC-29 all-bookings service/route tests and AC-30 idempotent seed test.
 - Verification: JavaScript syntax checks passed. Full tests and coverage require the project's configured test database and were not run in this packaged workspace.
+
+## 2026-12-12 · Exercise 4: readiness report and UI checks
+- Goal: Finish Exercise 4 in the repository: READINESS.md, the UI checklist with evidence, the rendering table in SPEC.md, and fixes for the UI problems found.
+- Delegated: Claude read the code, scanned the working tree and the two committed zip files for secrets (none found), rendered the dashboard in headless Chromium with stubbed API answers to screenshot the loading, content, empty and error states at 380/768/1280 px, and measured text contrast and touch-target sizes with a script.
+- Checkpoints: contrast and touch-target measurements before and after the fix; `node --check` on both edited route files; `node checks/ex4.mjs` and `node checks/ex2.mjs`.
+- Went wrong: The first measurement found real failures: muted text at 3.67:1, the "Bookable" tag at 4.14:1, "Confirm booking" at 4.33:1, and buttons/links at 23–37 px. Fixed by darkening three colour tokens and adding `min-height: 44px`; the lowest contrast is now 5.33:1. `npm test` and `npm run coverage` were NOT run in this session: no dependencies could be installed and there is no test database, so CI is the evidence for those.
+- Changed by hand: Still to do by hand: create the Neon database and the Render Docker service, register the Render callback URL with Google OAuth, fill `liveUrl` in course.json, and test the PENDING items in READINESS.md (database outage, rollback, persistence after redeploy, two-account access control, network waterfall).

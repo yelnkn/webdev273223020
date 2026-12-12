@@ -59,7 +59,7 @@ need an action on an outside dashboard (Render, Neon, Google Cloud) and are not 
 | Unhandled error | 500 `Internal Server Error`; the message is logged on the server, the stack is never sent | error handler in `app.js` logs `error.message` only |
 | Invalid booking times / overlap / other user's booking | 400 / 409 / 403 | automated tests AC-19, AC-20, AC-24 |
 | Bad deploy | roll back with Render → Deploys → "Rollback" to the previous deploy | done on 2026-12-12: rolled back twice (to `0e1c777`, then to `5c3947f`); the rollbacks took 13 s and 10.8 s. Render switches auto-deploy off after a rollback, so it had to be switched back on |
-| Redeploy | records survive because data is in Neon, not in the container | **PENDING**: create a booking, redeploy, confirm it is still listed |
+| Redeploy | records survive because data is in Neon, not in the container | done on 2026-12-12: created a booking on the live site, ran Manual Deploy → Deploy latest commit, and the booking was still listed afterwards |
 
 ## 4. The four states of one screen
 
@@ -103,6 +103,7 @@ screenshot.
 | Output escaped | done | `escapeHtml` in `workstationRoutes.js`; client uses `textContent` |
 | No stack traces to users | done | error handler in `app.js` |
 | Secrets not in Git | done | see section 2 |
+| Google OAuth on the live site | done | on 2026-12-12 the Render callback URL was registered in Google Cloud and "Continue with Google" signed in on https://campuslab-c3lf.onrender.com |
 | Session cookie `secure` | **gap** | `cookie: { secure: false }` in `app.js`, see section 7 |
 | Rate limiting on `/login` | **gap** | none, see section 7 |
 | Access control between two real accounts on the live site | **PENDING** | sign in as two users and try to cancel the other's booking |
@@ -126,9 +127,14 @@ screenshot.
    500 default, so a raw database message could reach the browser. Fix: send a fixed
    "Internal Server Error" for anything without a known `error.code`, and log the rest.
    How I checked: read `getStatusCode` and the `catch` blocks.
-6. **The UI has no type or spacing scale** (low). About 20 different `font-size` values
+6. **Google sign-in works only for listed test users** (low). The OAuth consent screen is
+   in "Testing" status, so Google refuses anyone not added under Audience → Test users
+   (100-user cap). Email/password sign-in is unaffected. Fix: publish the app after the
+   branding page is complete. How I checked: Google Cloud → Audience shows "Testing" and
+   one test user.
+7. **The UI has no type or spacing scale** (low). About 20 different `font-size` values
    are typed by hand. How I checked: `grep font-size routes/workstationRoutes.js | sort | uniq -c`.
-7. **The model feature and the booking MCP tools are not built yet** (low for safety, high
+8. **The model feature and the booking MCP tools are not built yet** (low for safety, high
    for grading). See sections 8 and 9.
 
 ## 8. The model feature in production

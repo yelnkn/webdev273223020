@@ -34,12 +34,12 @@ function renderLoginPage(message = '') {
     :root {
       --navy: #14263d;
       --navy-light: #203b59;
-      --teal: #27877e;
+      --teal: #217770;
       --teal-dark: #1d6c65;
       --background: #f3f5f7;
       --surface: #ffffff;
       --text: #202c3b;
-      --muted: #718096;
+      --muted: #556070;
       --border: #e1e6eb;
       --danger: #b84242;
     }
@@ -516,7 +516,7 @@ function renderLoginPage(message = '') {
            </form>
 
       <div style="text-align: center; margin: 20px 0;">
-        <span style="color: #718096;">OR</span>
+        <span style="color: #556070;">OR</span>
       </div>
 
       <a
@@ -537,7 +537,7 @@ function renderLoginPage(message = '') {
 
         </a>
 
-      <p style="text-align: center; margin-top: 20px; color: #718096;">
+      <p style="text-align: center; margin-top: 20px; color: #556070;">
         Don't have an account?
         <a href="/register" style="color: #27877e; font-weight: 600;">
           Create an account

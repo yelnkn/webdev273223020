@@ -112,14 +112,14 @@ router.get('/workstations', async (req, res) => {
     :root {
       --navy: #14263d;
       --navy-light: #203b59;
-      --teal: #27877e;
+      --teal: #217770;
       --teal-dark: #1d6c65;
       --background: #f3f5f7;
       --surface: #ffffff;
       --text: #202c3b;
-      --muted: #718096;
+      --muted: #556070;
       --border: #e1e6eb;
-      --green: #23845c;
+      --green: #1b6b4a;
       --green-bg: #e8f5ee;
       --red: #b84242;
       --shadow: 0 5px 20px rgb(20 38 61 / 5%);
@@ -758,6 +758,14 @@ router.get('/workstations', async (req, res) => {
       }
     }
 
+    /* Touch targets: at least 44px tall (docs/UI.md). */
+    .select-workstation,
+    .cancel-button,
+    .logout-button,
+    .brand {
+      min-height: 44px;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *,
       *::before,
@@ -789,7 +797,7 @@ router.get('/workstations', async (req, res) => {
       ${!req.session.user.google_sub ? `
         <a
           href="/auth/google/link"
-          style="color: white; text-decoration: none; font-size: 0.88rem;"
+          style="color: white; text-decoration: none; font-size: 0.88rem; display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px;"
         >
           Link Google
         </a>

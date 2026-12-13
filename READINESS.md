@@ -37,6 +37,7 @@ need an action on an outside dashboard (Render, Neon, Google Cloud) and are not 
 | `GOOGLE_REDIRECT_URI` | for Google sign-in | `routes/authRoutes.js` | same as above; in production it is `<live URL>/auth/google/callback` |
 | `GEMINI_API_KEY` | no | `routes/suggestionRoutes.js` → `lib/geminiClient.js` | no model client is created; booking suggestions use the keyword fallback and say so on screen |
 | `GEMINI_MODEL` | no | same | defaults to `gemini-3.7-flash` |
+| `MCP_USER_EMAIL`, `MCP_USER_PASSWORD` | only for the MCP server, not on Render | `mcp-server/server.js` | the booking tools answer with an error; the lecture tools still work |
 
 - All of them are in `.env.example` with placeholder values; `.env` is in `.gitignore` and
   `.dockerignore`.
@@ -102,6 +103,7 @@ Screenshot: `docs/screenshots/live-network-waterfall.png`.
 | Protected pages need a session | done | `/workstations` redirects to `/login`; test AC-12 |
 | Booking API needs a session | done | 401 without one; tests AC-21, AC-26 |
 | Suggestions API needs a session and limits input | done | `POST /suggestions` returns 401 without a session and 400 for empty or over-300-character text; tests AC-35 |
+| Staff-only actions are checked in the service | done | `staffService` reads the role from the database (not the session) and checks `lab_staff` before adding a workstation; students get 403, visitors 401; tests AC-37 |
 | One user cannot cancel another's booking | done | 403; test AC-24 |
 | Database connection is encrypted and the certificate is checked | done | `ssl: { rejectUnauthorized: true }` in `data/db.js` (it was `false` until 2026-12-13, which would have accepted a fake server); CI connects to Neon with it |
 | SQL parameterised | done | data layer uses `?` → `$n` placeholders only |
@@ -132,8 +134,12 @@ Screenshot: `docs/screenshots/live-network-waterfall.png`.
    500 default, so a raw database message could reach the browser. Fix: send a fixed
    "Internal Server Error" for anything without a known `error.code`, and log the rest.
    How I checked: read `getStatusCode` and the `catch` blocks.
-6. **The booking MCP tools are not built yet** (low for safety). The MCP server is still
-   the Exercise 1 lectures server; see section 9.
+6. **Demo accounts with a known password exist on the live site** (medium). For the
+   defence demo, `student@example.com` and `staff@example.com` are seeded with the
+   password `password123`, so anyone who reads the repository can sign in to the live
+   site as staff and add laboratories. Fix for a real deployment: seed only in
+   development, or read the demo password from an environment variable. How I checked:
+   `data/db.js` seeds both accounts on every start.
 7. **The keyword fallback understands only simple phrasings** (low). When Gemini is slow or
    down, "next Thursday after 4" is read as "Thursday", whole day. How I checked: AC-33
    tests list exactly what it understands; a live message ("next 2 days … at night and in
@@ -184,9 +190,24 @@ Screenshot: `docs/screenshots/live-network-waterfall.png`.
 
 ## 9. The MCP server in production
 
-- Status: the server in `mcp-server/` is still the Exercise 1 lectures server
-  (`find_lecture`, `list_lectures`). The booking tools in the `SPEC.md` table are not built.
-- Who may call it: it runs over stdio on the developer's machine only; it is not deployed
-  and is not reachable from the live site. It has no user and no token, and it only reads
-  a static `lectures.json` file, so it grants no access to user or booking data.
-- How I checked: read `mcp-server/server.js`; CI job `mcp` runs `check.mjs` against it.
+- What it offers: the two Exercise 1 lecture tools and five booking tools:
+  `list_workstations`, `check_availability`, `list_my_bookings`, `book_workstation`,
+  `cancel_my_booking` (`mcp-server/bookingTools.js`). Each calls the same service function
+  as its HTTP route (`createBooking`, `cancelBooking`, `listUserBookings`,
+  `listAvailability`, `listLabsAndWorkstations`), so validation, overlap and ownership
+  rules are identical. How I checked: AC-39 tests assert the tools call those functions
+  with the signed-in student's ID, and `tests/mcpWiring.test.js` asserts they are the very
+  same function objects the route modules use.
+- Who may call it, and as whom: it runs over stdio on the developer's machine (`npm run
+  --silent mcp`); it is not deployed and has no network port, so only someone who can
+  start it on that machine can call it. It acts as exactly one ordinary student account,
+  given in `MCP_USER_EMAIL` and `MCP_USER_PASSWORD`, signed in with the same
+  `authService.authenticate` as the login page. It refuses to start the booking tools for
+  a staff account, and has no staff tools, so it can never act as an admin. Without the
+  two variables the booking tools answer with an error and the lecture tools still work.
+  How I checked: AC-39 tests for missing credentials, wrong credentials and a staff
+  account; `node mcp-server/check.mjs -- node mcp-server/server.js` passes 12/12.
+- What it can reach: that student's own bookings and the public lab list, nothing more.
+  Cancelling someone else's booking is refused by the service (`FORBIDDEN`), as over HTTP.
+- stdout carries only protocol messages: the server sends anything printed with
+  `console.log` (for example dotenv's start-up line) to stderr.

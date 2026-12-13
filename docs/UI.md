@@ -9,7 +9,7 @@
 missing: the screen tells you what is happening, you can get through it with a keyboard,
 the text is readable, and nothing jumps around while it loads.
 
-Screen checked: the dashboard (`/workstations`), including the "Find a time with the assistant" panel. Screenshots were taken in headless
+Screens checked: the dashboard (`/workstations`) with the "Find a time with the assistant" panel, the free/booked marks in the booking form, and the staff panel that only staff accounts see; and the sign-in page. Screenshots were taken in headless
 Chromium from the real page code, with the API answers stubbed for each state. They are in
 `docs/screenshots/`.
 
@@ -40,9 +40,12 @@ A screen that only handles "it worked" is a screen that lies to the user on the 
 - [x] **The main flow works with the keyboard alone.** Sign in, do the core action, sign out, without touching the mouse.
   - how I checked: a Playwright script used only Tab, Shift+Tab, typing and Enter: Tab ×2 to the email field, type, Tab to the password, Enter submits the sign-in form; Tab ×4 to "Select", Enter fills the workstation and moves focus to it; Tab to the start and end fields and type the dates; Tab to "Confirm booking", Enter → "Your workstation has been successfully booked."; Shift+Tab back to "Sign out", Enter → back on `/login`. The suggestion flow too: Tab to "When are you free?", type, Enter, Tab ×2 to "Book this", Enter books it. Screenshot: `keyboard-signout-focus.png`.
 - [x] **The focused element is visible.** A `:focus-visible` outline that is not switched off.
+  - update 2026-12-13: the first check only looked at a button. Text fields and selects had `outline: none` with a faint 12% glow instead, and the sign-in page had no `:focus-visible` rule. Both fixed: a script tabbing into the staff select and the sign-in email field now reads `outline: solid 3px` on each.
   - how I checked: pressed Tab in headless Chromium; the focused "Sign out" button has a computed `outline: solid 3px` from the `:focus-visible` rule. Screenshot: `dashboard-keyboard-focus.png`.
 - [x] **Text contrast is at least 4.5:1.** Name the tool you measured with.
   - how I checked: a Playwright script computed the WCAG contrast ratio of every visible text node against its background. The first run found 3.67:1 for muted text, 4.14:1 for the "Bookable" tag and 4.33:1 for "Confirm booking". I darkened `--muted` (#718096 → #556070), `--green` (#23845c → #1b6b4a) and `--teal` (#27877e → #217770). After that the lowest ratio on the page is 5.33:1.
+- [x] **The new screens have their states too.** Staff panel: loading ("Loading bookings in your laboratories..."), empty ("No bookings in your laboratories yet."), error ("Unable to load bookings for your laboratories. Please try again."), success ("Laboratory "Robotics Lab" added…") and readable refusals ("A laboratory with that name already exists"). Availability marks: "Checking which workstations are free...", "2 of 3 workstations are free then.", "No workstation is free for that whole period. Try another time.", "Could not check availability right now. You can still try to book."
+  - how I checked: rendered the real page code as a staff account in headless Chromium with stubbed answers for each state; the staff page measured a lowest contrast of 5.33:1 and no target under 44 px; both staff forms were filled and submitted with the keyboard only (Tab ×25 to "New laboratory name", type, Enter; Tab, arrow key, Tab, type, Enter). Screenshots: `staff-content.png`, `staff-empty.png`, `staff-error.png`, `availability-marked.png`, `staff-keyboard.png`.
 - [x] **Every input has a label** a screen reader reads, not just placeholder text.
   - how I checked: every input and select has a `<label for=…>`: email and password on sign-in and register, plus workstation, start, end, lab filter and date filter on the dashboard (`grep '<label' routes/*.js`).
 - [x] **The page has a correct `<title>` and `lang`.**
@@ -83,3 +86,8 @@ A screen that only handles "it worked" is a screen that lies to the user on the 
 | Model feature: nothing free | ![empty](screenshots/suggest-empty.png) |
 | Model feature: failed | ![failed](screenshots/suggest-failed.png) |
 | Model feature on the live site (Gemini) | ![live](screenshots/live-suggestions-gemini.png) |
+| Booking form: free/booked marks for a period | ![availability](screenshots/availability-marked.png) |
+| Staff panel: content and success | ![staff](screenshots/staff-content.png) |
+| Staff panel: empty and a refusal | ![staff empty](screenshots/staff-empty.png) |
+| Staff panel: error | ![staff error](screenshots/staff-error.png) |
+| Staff panel by keyboard | ![staff keyboard](screenshots/staff-keyboard.png) |

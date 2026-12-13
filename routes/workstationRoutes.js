@@ -2,6 +2,7 @@
 const express = require('express');
 const router = express.Router();
 const workstationService = require('../services/workstationService');
+const staffService = require('../services/staffService');
 
 function escapeHtml(value) {
   return String(value)
@@ -19,6 +20,16 @@ router.get('/workstations', async (req, res) => {
 
   try {
     const labs = await workstationService.listLabsAndWorkstations();
+
+    // The staff panel is shown only when the service confirms the staff role.
+    let staffLabs = null;
+    if (req.session.user.role === 'staff') {
+      try {
+        staffLabs = await staffService.listMyLabs(req.session.user.id);
+      } catch (error) {
+        staffLabs = null;
+      }
+    }
 
     const totalWorkstations = labs.reduce(
       (total, lab) => total + lab.workstations.length,
@@ -56,7 +67,7 @@ router.get('/workstations', async (req, res) => {
           </article>`;
 
         workstationOptions += `
-          <option value="${escapeHtml(workstation.id)}">
+          <option value="${escapeHtml(workstation.id)}" data-label="${escapeHtml(lab.name)} — ${escapeHtml(workstation.name)}">
             ${escapeHtml(lab.name)} — ${escapeHtml(workstation.name)}
           </option>`;
       }
@@ -778,6 +789,26 @@ router.get('/workstations', async (req, res) => {
       }
     }
 
+    /* Staff panel (AC-7, AC-8). */
+    .staff-panel {
+      margin-bottom: var(--space-6);
+    }
+
+    .staff-forms {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+      gap: var(--space-6);
+    }
+
+    .staff-subheading {
+      margin: var(--space-6) 0 var(--space-2);
+      font-size: var(--text-md);
+    }
+
+    #availabilityMessage {
+      margin: var(--space-2) 0 0;
+    }
+
     /* Booking suggestions (the model feature). */
     .suggest-panel {
       margin-bottom: var(--space-6);
@@ -1045,6 +1076,8 @@ router.get('/workstations', async (req, res) => {
           <label for="endAt">End date and time</label>
           <input type="datetime-local" id="endAt" required>
 
+          <p id="availabilityMessage" class="message" role="status" aria-live="polite"></p>
+
           <button type="submit" class="primary-button" id="submitButton"
             ${totalWorkstations === 0 ? 'disabled' : ''}>
             Confirm booking
@@ -1068,6 +1101,54 @@ router.get('/workstations', async (req, res) => {
         <p id="listMessage" class="message" role="status" aria-live="polite"></p>
       </div>
     </section>
+
+    ${staffLabs ? `
+    <section class="panel staff-panel" aria-labelledby="staffHeading">
+      <h2 class="panel-heading" id="staffHeading">Staff: your laboratories</h2>
+      <p class="panel-description">
+        You look after ${staffLabs.length === 0 ? 'no laboratories yet' : staffLabs.map(lab => escapeHtml(lab.name)).join(', ')}.
+        Add a laboratory or a workstation, and see who has booked your workstations.
+      </p>
+
+      <div class="staff-forms">
+        <form id="addLabForm">
+          <label for="newLabName">New laboratory name</label>
+          <input type="text" id="newLabName" maxlength="80" required>
+          <button type="submit" class="primary-button">Add laboratory</button>
+        </form>
+
+        <form id="addWorkstationForm">
+          <label for="staffLab">Laboratory</label>
+          <select id="staffLab" required>
+            ${staffLabs.map(lab => `<option value="${escapeHtml(lab.id)}">${escapeHtml(lab.name)}</option>`).join('')}
+          </select>
+          <label for="newWorkstationName">New workstation name</label>
+          <input type="text" id="newWorkstationName" maxlength="80" required>
+          <button type="submit" class="primary-button">Add workstation</button>
+        </form>
+      </div>
+
+      <p id="staffMessage" class="message" role="status" aria-live="polite"></p>
+
+      <h3 class="staff-subheading">Bookings in your laboratories</h3>
+      <p id="staffBookingsLoading" class="muted" role="status">Loading bookings in your laboratories...</p>
+      <div class="table-wrap">
+        <table class="all-bookings-table">
+          <thead>
+            <tr>
+              <th>Laboratory</th>
+              <th>Workstation</th>
+              <th>From</th>
+              <th>Until</th>
+              <th>Booked by</th>
+            </tr>
+          </thead>
+          <tbody id="staffBookingsRows"></tbody>
+        </table>
+      </div>
+      <p id="staffBookingsMessage" class="message" role="status" aria-live="polite"></p>
+    </section>
+    ` : ''}
 
     <section class="panel all-bookings-panel" aria-labelledby="allBookingsHeading">
       <h2 class="panel-heading" id="allBookingsHeading">All bookings</h2>
@@ -1388,6 +1469,160 @@ router.get('/workstations', async (req, res) => {
         alert('Unable to sign out. Please try again.');
       }
     });
+
+    // ---- AC-3: mark which workstations are free for the chosen period ----
+    const startInput = document.getElementById('startAt');
+    const endInput = document.getElementById('endAt');
+    const availabilityMessage = document.getElementById('availabilityMessage');
+
+    function resetWorkstationOptions() {
+      for (const option of workstationSelect.options) {
+        if (!option.value) continue;
+        option.disabled = false;
+        option.textContent = option.dataset.label;
+      }
+    }
+
+    async function checkAvailability() {
+      if (!startInput.value || !endInput.value) return;
+
+      const start = new Date(startInput.value);
+      const end = new Date(endInput.value);
+      resetWorkstationOptions();
+
+      if (!(end > start)) {
+        showMessage(availabilityMessage, 'The end time must be after the start time.', 'error');
+        return;
+      }
+
+      showMessage(availabilityMessage, 'Checking which workstations are free...', 'muted');
+
+      try {
+        const query = '?start=' + encodeURIComponent(start.toISOString()) +
+          '&end=' + encodeURIComponent(end.toISOString());
+        const response = await fetch('/workstations/availability' + query);
+        if (!response.ok) throw new Error('request failed');
+
+        const rows = await response.json();
+        const free = new Set(rows.filter(row => row.available).map(row => String(row.id)));
+
+        for (const option of workstationSelect.options) {
+          if (!option.value) continue;
+          option.disabled = !free.has(option.value);
+          option.textContent = option.dataset.label + (free.has(option.value) ? ' (free)' : ' (booked)');
+        }
+        if (workstationSelect.value && !free.has(workstationSelect.value)) {
+          workstationSelect.value = '';
+        }
+
+        showMessage(
+          availabilityMessage,
+          free.size === 0
+            ? 'No workstation is free for that whole period. Try another time.'
+            : free.size + ' of ' + rows.length + ' workstations are free then.',
+          free.size === 0 ? 'error' : 'success'
+        );
+      } catch (error) {
+        resetWorkstationOptions();
+        showMessage(availabilityMessage, 'Could not check availability right now. You can still try to book.', 'error');
+      }
+    }
+
+    startInput.addEventListener('change', checkAvailability);
+    endInput.addEventListener('change', checkAvailability);
+
+    // ---- AC-7, AC-8: staff panel (only on the page for staff) ----
+    const staffPanel = document.querySelector('.staff-panel');
+
+    if (staffPanel) {
+      const staffMessage = document.getElementById('staffMessage');
+      const staffLab = document.getElementById('staffLab');
+      const staffBookingsRows = document.getElementById('staffBookingsRows');
+      const staffBookingsLoading = document.getElementById('staffBookingsLoading');
+      const staffBookingsMessage = document.getElementById('staffBookingsMessage');
+
+      async function postJson(url, body) {
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Something went wrong. Please try again.');
+        return result;
+      }
+
+      async function loadStaffBookings() {
+        staffBookingsLoading.textContent = 'Loading bookings in your laboratories...';
+        showMessage(staffBookingsMessage, '', '');
+        staffBookingsRows.innerHTML = '';
+
+        try {
+          const response = await fetch('/staff/bookings');
+          if (!response.ok) throw new Error('request failed');
+          const bookings = await response.json();
+          staffBookingsLoading.textContent = '';
+
+          if (bookings.length === 0) {
+            showMessage(staffBookingsMessage, 'No bookings in your laboratories yet.', 'muted');
+            return;
+          }
+
+          for (const booking of bookings) {
+            const row = document.createElement('tr');
+            for (const value of [
+              booking.lab_name,
+              booking.workstation_name,
+              formatDate(booking.start_time),
+              formatDate(booking.end_time),
+              booking.booked_by
+            ]) {
+              const cell = document.createElement('td');
+              cell.textContent = value;
+              row.appendChild(cell);
+            }
+            staffBookingsRows.appendChild(row);
+          }
+        } catch (error) {
+          staffBookingsLoading.textContent = '';
+          showMessage(staffBookingsMessage, 'Unable to load bookings for your laboratories. Please try again.', 'error');
+        }
+      }
+
+      document.getElementById('addLabForm').addEventListener('submit', async event => {
+        event.preventDefault();
+        const input = document.getElementById('newLabName');
+        try {
+          const lab = await postJson('/labs', { name: input.value });
+          const option = document.createElement('option');
+          option.value = lab.id;
+          option.textContent = lab.name;
+          staffLab.appendChild(option);
+          input.value = '';
+          showMessage(staffMessage, 'Laboratory "' + lab.name + '" added. Reload the page to see it in the list above.', 'success');
+        } catch (error) {
+          showMessage(staffMessage, error.message, 'error');
+        }
+      });
+
+      document.getElementById('addWorkstationForm').addEventListener('submit', async event => {
+        event.preventDefault();
+        const input = document.getElementById('newWorkstationName');
+        try {
+          const workstation = await postJson('/labs/' + encodeURIComponent(staffLab.value) + '/workstations', { name: input.value });
+          input.value = '';
+          showMessage(
+            staffMessage,
+            'Workstation "' + workstation.name + '" added to ' + staffLab.options[staffLab.selectedIndex].textContent + '. Reload the page to book it.',
+            'success'
+          );
+        } catch (error) {
+          showMessage(staffMessage, error.message, 'error');
+        }
+      });
+
+      loadStaffBookings();
+    }
 
     // ---- booking suggestions (the model feature) ----
     const suggestForm = document.getElementById('suggestForm');

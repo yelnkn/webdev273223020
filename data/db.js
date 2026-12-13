@@ -3,6 +3,7 @@ require('dotenv').config();
 
 const { Pool } = require('pg');
 const bcrypt = require('bcrypt');
+const { migrate } = require('./migrate');
 
 const connectionString = process.env.NODE_ENV === 'test'
   ? process.env.TEST_DATABASE_URL
@@ -62,47 +63,10 @@ async function initDb() {
   const db = await getDb();
 
   try {
-    await db.query(`
-      CREATE TABLE IF NOT EXISTS users (
-        id SERIAL PRIMARY KEY,
-        email TEXT UNIQUE NOT NULL,
-        password_hash TEXT,
-        role TEXT NOT NULL
-      );
+    // The schema comes from the numbered files in migrations/ (data/migrate.js).
+    await migrate(db);
 
-      CREATE TABLE IF NOT EXISTS labs (
-        id SERIAL PRIMARY KEY,
-        name TEXT UNIQUE NOT NULL
-      );
-
-      CREATE TABLE IF NOT EXISTS workstations (
-        id SERIAL PRIMARY KEY,
-        lab_id INTEGER NOT NULL REFERENCES labs(id),
-        name TEXT NOT NULL,
-        UNIQUE(lab_id, name)
-      );
-
-      CREATE TABLE IF NOT EXISTS bookings (
-        id SERIAL PRIMARY KEY,
-        user_id INTEGER NOT NULL REFERENCES users(id),
-        workstation_id INTEGER NOT NULL REFERENCES workstations(id),
-        start_time TIMESTAMPTZ NOT NULL,
-        end_time TIMESTAMPTZ NOT NULL
-      );
-    `);
-
-    // Allow existing local accounts to remain unchanged while supporting Google-only accounts.
-    await db.query(`
-      ALTER TABLE users
-      ALTER COLUMN password_hash DROP NOT NULL
-    `);
-
-    // Store Google's unique, verified account identifier.
-    await db.query(`
-      ALTER TABLE users
-      ADD COLUMN IF NOT EXISTS google_sub TEXT UNIQUE
-    `);
-
+    // Seed data for the demo: not schema, so it is not a migration.
     const passwordHash = await bcrypt.hash('password123', 10);
 
     await db.query(
@@ -110,6 +74,13 @@ async function initDb() {
        VALUES ($1, $2, $3)
        ON CONFLICT (email) DO NOTHING`,
       ['student@example.com', passwordHash, 'student']
+    );
+
+    await db.query(
+      `INSERT INTO users (email, password_hash, role)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (email) DO NOTHING`,
+      ['staff@example.com', passwordHash, 'staff']
     );
 
     await db.query(
@@ -159,6 +130,16 @@ async function initDb() {
         [additionalLab.rows[0].id, 'Workstation 1']
       );
     }
+
+    // The demo staff member looks after two of the labs.
+    await db.query(
+      `INSERT INTO lab_staff (user_id, lab_id)
+       SELECT users.id, labs.id
+       FROM users, labs
+       WHERE users.email = 'staff@example.com'
+         AND labs.name IN ('Main Computer Lab', 'Programming Lab')
+       ON CONFLICT DO NOTHING`
+    );
   } finally {
     db.release();
   }

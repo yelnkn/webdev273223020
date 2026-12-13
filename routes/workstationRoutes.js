@@ -521,7 +521,7 @@ router.get('/workstations', async (req, res) => {
     }
 
     input:focus, select:focus {
-      outline: none;
+      /* No "outline: none": the gold :focus-visible outline must show on fields too. */
       border-color: var(--teal);
       box-shadow: 0 0 0 3px rgb(39 135 126 / 12%);
     }

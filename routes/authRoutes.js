@@ -322,7 +322,7 @@ function renderLoginPage(message = '') {
     }
 
     input:focus {
-      outline: none;
+      /* No "outline: none": the gold :focus-visible outline must show on fields too. */
       border-color: var(--teal);
       box-shadow: 0 0 0 3px rgb(39 135 126 / 13%);
     }
@@ -433,6 +433,11 @@ function renderLoginPage(message = '') {
         transition-duration: 0.01ms !important;
         animation-duration: 0.01ms !important;
       }
+    }
+
+    :focus-visible {
+      outline: 3px solid #d4a84e;
+      outline-offset: 3px;
     }
   </style>
 </head>
@@ -621,6 +626,11 @@ function renderRegisterPage(message = '') {
     }
     .message { color: #b84242; }
     a { color: #27877e; }
+
+    :focus-visible {
+      outline: 3px solid #d4a84e;
+      outline-offset: 3px;
+    }
   </style>
 </head>
 <body>

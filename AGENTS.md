@@ -10,13 +10,18 @@ Lab Booking is a web application where students can view lab workstations and th
 
 - Install: `npm install`
 - Run: `npm start`
-- Test: `npm test`
-- MCP server: `npm run --silent mcp`
+- Test: `npm test` (needs `TEST_DATABASE_URL`, a separate database: tests truncate every table)
+- Coverage: `npm run coverage`
+- MCP server: `npm run --silent mcp` (booking tools need `MCP_USER_EMAIL` and `MCP_USER_PASSWORD` of a student account)
+- Demo accounts (seeded): `student@example.com` and `staff@example.com`, password `password123`
 
 ## Conventions
 
 - Keep HTTP routes in `routes/`, business rules in `services/`, and database access in `data/`.
 - Routes and MCP tools must call the same service functions; SQL belongs only in the data-access layer.
+- Every schema change is a new numbered file in `migrations/` (`004_…sql`); `data/migrate.js` runs it once. Seed data stays in `data/db.js`.
+- Permission checks (staff role, lab_staff, booking owner) live in the services and read the database, never only the session.
+- The model provider is called only from `lib/geminiClient.js`.
 
 ## Layers
 

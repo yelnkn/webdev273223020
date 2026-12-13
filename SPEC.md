@@ -29,6 +29,8 @@ Lab booking.
 
 Booking suggestions: a student writes when they are free ("I'm free this weekend afternoon") and gets bookable times to choose from.
 
+Why a text model, and why this job: students describe free time in loose, everyday words ("after lunch on Friday", "next 2 days at night"), which a fixed form or a keyword list handles badly; understanding that language is what a language model is good at. Vision and sound would add nothing here: the input is a sentence and the output is a few time windows. The model is used only for that interpretation step, which is cheap, easy to check, and has a deterministic fallback. Deciding availability stays in ordinary code against the database, because that must be exactly right, and a model can be confidently wrong. A small, fast Flash model was chosen over a larger one because the task needs little reasoning and the student is waiting for the answer.
+
 - Model: Google Gemini (`gemini-3.7-flash` by default; `GEMINI_MODEL` changes it). The provider is named only in `lib/geminiClient.js`; the key comes from `GEMINI_API_KEY`.
 - Input to the model: the student's message (at most 300 characters), today's date and weekday, the time zone (Europe/Sofia) and the lab opening hours (08:00–22:00). No user id, email address or booking data is sent.
 - Output from the model: JSON time windows `{ date, from, to }` and a booking length in hours (1–4, default 2). The model only interprets the message.
@@ -43,11 +45,16 @@ Booking suggestions: a student writes when they are free ("I'm free this weekend
 
 ## MCP tools
 
-| Tool | What it does | Who may call it |
-| --- | --- | --- |
-| list_labs | Returns the laboratories and their workstations stored in the database. | Signed-in students and staff |
-| list_available_workstations | Returns workstations available for a requested date and time. | Signed-in students and staff |
-| list_my_bookings | Returns the bookings belonging to the authenticated user. | Signed-in users |
+The MCP server (`mcp-server/server.js`, `mcp-server/bookingTools.js`) keeps the two Exercise 1 tools and adds five booking tools. It acts as one ordinary student account, set in `MCP_USER_EMAIL` and `MCP_USER_PASSWORD` and signed in with the same `authService.authenticate` as the login page; it refuses to act as a staff account. Every booking tool calls the same service function as its HTTP route, so the same rules (validation, overlap, ownership) apply.
+
+| Tool | What it does | Service function (same as the route) | Who may call it |
+| --- | --- | --- | --- |
+| find_lecture, list_lectures | Exercise 1 lecture tools, from `lectures.json`. | — | Anyone who runs the server |
+| list_workstations | Laboratories and their workstations with IDs. | `workstationService.listLabsAndWorkstations` (`GET /workstations`) | The configured student account |
+| check_availability | Which workstations are free for a whole period. | `workstationService.listAvailability` (`GET /workstations/availability`) | The configured student account |
+| list_my_bookings | That student's own bookings. | `bookingService.listUserBookings` (`GET /bookings`) | The configured student account |
+| book_workstation | Books a workstation for that student. | `bookingService.createBooking` (`POST /bookings`) | The configured student account |
+| cancel_my_booking | Cancels one of that student's own bookings. | `bookingService.cancelBooking` (`DELETE /bookings/:id`) | The configured student account; others' bookings are refused |
 
 ## UI
 
@@ -68,7 +75,8 @@ Screens:
 | Dashboard: labs and workstations (`/workstations`) | Server: the HTML already contains the labs | The list is needed straight away and changes rarely, so it arrives with the page: no loading spinner and no extra request. |
 | Dashboard: Find a time with the assistant | Browser: `POST /suggestions`, then `POST /bookings` for the chosen slot | The answer depends on what the student types, so it can only be fetched on demand; it may take a few seconds, so the page shows a "Thinking..." state instead of blocking the whole page. |
 | Dashboard: My bookings, All bookings, booking form | Browser: `fetch('/bookings')`, `fetch('/bookings/all')`, `POST /bookings`, `DELETE /bookings/:id` | These change while the page is open; fetching them in the browser lets the user book and cancel and see the result without a full reload. |
-| Staff management | Not built yet | — |
+| Dashboard: availability marks in the booking form | Browser: `GET /workstations/availability` when both times are chosen | Depends on the times the student picks, so it is fetched on demand; the dropdown then marks each workstation "(free)" or "(booked)". |
+| Dashboard: staff panel (staff only) | Server renders the forms and the staff member's labs; browser does `POST /labs`, `POST /labs/:id/workstations`, `GET /staff/bookings` | The forms and the lab list are known when the page is built; adding things and the bookings list change while the page is open. |
 
 ## Architecture
 
@@ -89,7 +97,23 @@ A booking request follows these layers:
    and deleting bookings.
 
 5. data/db.js
-   Manages the PostgreSQL connection pool and initialization.
+   Manages the PostgreSQL connection pool and initialization: it runs the
+   migrations, then inserts the demo seed data.
+
+6. migrations/00N_*.sql and data/migrate.js
+   Every schema change is a numbered SQL file. The runner applies the files that
+   have not run yet, in order, each in a transaction, records them in
+   schema_migrations, and holds a Postgres advisory lock so two processes cannot
+   migrate at once. A migration that has run is never edited.
+
+Data model: users, labs, workstations, bookings, and lab_staff. A lab has many
+workstations (one-to-many). lab_staff links users and labs many-to-many: a staff
+member can look after several labs, and a lab can have several staff. Bookings
+also link users and workstations many-to-many over time.
+
+Staff (AC-7, AC-8): routes/staffRoutes.js → services/staffService.js →
+data/staffRepository.js. The service reads the user's role from the database
+and checks lab_staff, so a request cannot make itself staff.
 
 The workstation page HTML is generated directly inside routes/workstationRoutes.js rather than using separate view files. This is one place where the implementation does not fully separate presentation from routing.
 
@@ -108,7 +132,7 @@ The workstation page HTML is generated directly inside routes/workstationRoutes.
 ### Slice 1: sign-in and workstation list
 
 - [AC-10] A user can sign in using a seeded email address and password, and the credentials are verified against the stored password hash.
-- [AC-11] After signing in successfully, the user sees the workstation list containing the seeded workstation records retrieved from the SQLite database.
+- [AC-11] After signing in successfully, the user sees the workstation list containing the seeded workstation records retrieved from the database.
 - [AC-12] A user who is not signed in is redirected to the sign-in screen when attempting to open the protected workstation list.
 
 ### Slice 2: Workstation Booking
@@ -132,6 +156,13 @@ The workstation page HTML is generated directly inside routes/workstationRoutes.
 - [AC-29] Authenticated users can view all bookings with laboratory, workstation, date, time, and booking-owner email, with filters by laboratory and date.
 - [AC-30] The system seeds additional named laboratories with one workstation each, without creating duplicates on subsequent initialization.
 
+### Slice 4: Staff, availability, MCP and migrations
+
+- [AC-37] Only staff can add laboratories or workstations or see bookings by laboratory; a student gets 403 and a visitor 401. Staff can add a workstation only to a laboratory they look after.
+- [AC-38] A duplicate laboratory name, or a duplicate workstation name in the same laboratory, is refused with 409 Conflict.
+- [AC-39] The MCP server offers five booking tools with descriptions of at least 20 characters; each calls the same service function as its HTTP route, acting as one ordinary student account, and refuses to act as staff.
+- [AC-40] The schema is created by numbered SQL migrations; each runs once in order and is recorded, a failing migration is rolled back and not recorded, and lab_staff links users and labs many-to-many.
+
 ### Slice 3: Booking suggestions (the model feature)
 
 - [AC-31] A signed-in user can describe when they are free in words and receives bookable suggestions, each with laboratory, workstation, start and end time.
@@ -145,8 +176,13 @@ The workstation page HTML is generated directly inside routes/workstationRoutes.
 
 | Criterion | Test |
 | --- | --- |
-| AC-1 to AC-9 | Original project requirements; not part of Exercise 3 verification |
-| AC-10 | tests/ac10_auth.test.js |
+| AC-1, AC-2 | tests/ac01_ac09_core.test.js |
+| AC-3 | tests/staffService.test.js, tests/staffRoutes.test.js |
+| AC-4, AC-5, AC-6 | tests/ac01_ac09_core.test.js |
+| AC-7 | tests/staffService.test.js, tests/staffRoutes.test.js, tests/ac01_ac09_core.test.js |
+| AC-8 | tests/staffService.test.js, tests/staffRoutes.test.js |
+| AC-9 | tests/ac01_ac09_core.test.js |
+| AC-10 | tests/ac10_auth.test.js, tests/authRoutes.test.js |
 | AC-11, AC-12 | tests/ac11_ac12_workstations.test.js |
 | AC-13 to AC-20 | tests/bookingService.test.js, tests/bookingRoutes.test.js |
 | AC-21 | tests/bookingRoutes.test.js |
@@ -154,15 +190,18 @@ The workstation page HTML is generated directly inside routes/workstationRoutes.
 | AC-24, AC-25 | tests/bookingService.test.js, tests/bookingRoutes.test.js |
 | AC-26 | tests/bookingRoutes.test.js |
 | AC-27 | tests/bookingService.test.js, tests/bookingRoutes.test.js |
-| AC-28 | Manual browser verification |
+| AC-28 | tests/ac01_ac09_core.test.js (page content); browser checks in docs/UI.md |
 | AC-29 | tests/bookingService.test.js, tests/bookingRoutes.test.js |
-| AC-30 | Manual database verification; seeded by data/db.js |
+| AC-30 | tests/db_migration.test.js |
 | AC-31 | tests/suggestionService.test.js, tests/suggestionRoutes.test.js |
 | AC-32 | tests/suggestionService.test.js, tests/suggestionRoutes.test.js |
 | AC-33 | tests/suggestionService.test.js, tests/geminiClient.test.js |
 | AC-34 | tests/suggestionService.test.js |
 | AC-35 | tests/suggestionService.test.js, tests/suggestionRoutes.test.js |
 | AC-36 | tests/suggestionService.test.js, tests/geminiClient.test.js |
+| AC-37, AC-38 | tests/staffService.test.js, tests/staffRoutes.test.js |
+| AC-39 | tests/mcpBookingTools.test.js, tests/mcpWiring.test.js |
+| AC-40 | tests/migrations.test.js |
 
 ## Spec vs Result
 

@@ -130,6 +130,7 @@ async function cancelBooking({ bookingId, userId }) {
 }
 
 module.exports = {
+  validateAndNormalizeTimestamp,
   createBooking,
   listUserBookings,
   listAllBookings,

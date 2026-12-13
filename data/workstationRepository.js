@@ -48,7 +48,36 @@ async function getWorkstationById(workstationId) {
   }
 }
 
+// Every workstation with whether it is free for the whole of [startTime, endTime).
+async function getAvailability(startTime, endTime) {
+  const connection = await db.getDb();
+
+  try {
+    return await db.all(
+      connection,
+      `SELECT
+         workstations.id,
+         workstations.name,
+         labs.id AS lab_id,
+         labs.name AS lab_name,
+         NOT EXISTS (
+           SELECT 1 FROM bookings
+           WHERE bookings.workstation_id = workstations.id
+             AND bookings.start_time < ?
+             AND ? < bookings.end_time
+         ) AS available
+       FROM workstations
+       INNER JOIN labs ON labs.id = workstations.lab_id
+       ORDER BY labs.name, workstations.name`,
+      [endTime, startTime]
+    );
+  } finally {
+    connection.release();
+  }
+}
+
 module.exports = {
   getLabsWithWorkstations,
-  getWorkstationById
+  getWorkstationById,
+  getAvailability
 };

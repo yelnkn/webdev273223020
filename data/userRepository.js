@@ -114,7 +114,22 @@ async function createLocalUser(email, passwordHash) {
   }
 }
 
+async function getUserById(userId) {
+  const connection = await db.getDb();
+
+  try {
+    return await db.get(
+      connection,
+      'SELECT id, email, role FROM users WHERE id = ?',
+      [userId]
+    );
+  } finally {
+    connection.release();
+  }
+}
+
 module.exports = {
+  getUserById,
   getUserByEmail,
   getUserByGoogleSub,
   createGoogleUser,

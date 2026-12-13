@@ -1,4 +1,10 @@
+// stdout carries only protocol messages: anything a library prints with console.log
+// (dotenv announces itself, for example) goes to stderr instead.
+process.env.DOTENV_CONFIG_QUIET = 'true';
+console.log = console.error;
+
 const readline = require('node:readline');
+const { createBookingTools } = require('./bookingTools');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -51,13 +57,21 @@ const tools = [
   }
 ];
 
+// The booking tools act as this student account (see bookingTools.js).
+const bookingTools = createBookingTools({
+  credentials: {
+    email: process.env.MCP_USER_EMAIL,
+    password: process.env.MCP_USER_PASSWORD
+  }
+});
+
 // Print one reply as one line of JSON on stdout.
 function send(reply) {
   process.stdout.write(JSON.stringify(reply) + '\n');
 }
 
 // Decide what to answer. Return the reply, or null to answer nothing.
-function handle(msg) {
+async function handle(msg) {
   if (msg.method === 'initialize') {
     return {
       jsonrpc: '2.0',
@@ -66,7 +80,7 @@ function handle(msg) {
         protocolVersion: msg.params.protocolVersion,
         capabilities: { tools: {} },
         serverInfo: {
-          name: 'lectures',
+          name: 'campuslab',
           version: '0.1.0'
         }
       }
@@ -82,7 +96,7 @@ function handle(msg) {
       jsonrpc: '2.0',
       id: msg.id,
       result: {
-        tools: tools
+        tools: tools.concat(bookingTools.definitions)
       }
     };
   }
@@ -124,6 +138,11 @@ function handle(msg) {
       );
     }
 
+    if (bookingTools.has(name)) {
+      const outcome = await bookingTools.call(name, args);
+      return textResult(msg.id, outcome.text, outcome.isError);
+    }
+
     // A tool we never offered: the message itself is wrong.
     return {
       jsonrpc: '2.0',
@@ -154,10 +173,10 @@ const lines = readline.createInterface({
   input: process.stdin
 });
 
-lines.on('line', (line) => {
+lines.on('line', async (line) => {
   console.error('got: ' + line);
 
-  const reply = handle(JSON.parse(line));
+  const reply = await handle(JSON.parse(line));
 
   if (reply) {
     send(reply);

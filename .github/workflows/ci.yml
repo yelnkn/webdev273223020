@@ -7,6 +7,12 @@ on:
   push:
   pull_request:
 
+# All runs share one test database and the tests truncate its tables, so two runs at
+# once wipe each other's data. One run at a time; the next one waits its turn.
+concurrency:
+  group: ci-shared-test-database
+  cancel-in-progress: false
+
 jobs:
   test:
     runs-on: ubuntu-latest

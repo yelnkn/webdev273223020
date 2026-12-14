@@ -3,6 +3,17 @@ const express = require('express');
 const router = express.Router();
 const bookingService = require('../services/bookingService');
 
+// Errors the service raises on purpose carry a code, and their message is meant for the user.
+// Anything else is unexpected: log it, and send a fixed sentence (review finding R6).
+function sendError(res, error) {
+  const status = getStatusCode(error);
+  if (status === 500) {
+    console.error('Booking route error:', error.message);
+    return res.status(500).json({ error: 'Internal Server Error' });
+  }
+  return res.status(status).json({ error: error.message });
+}
+
 function getStatusCode(error) {
   switch (error.code) {
     case 'INVALID_INPUT':
@@ -34,9 +45,7 @@ router.post('/bookings', async (req, res) => {
 
     return res.status(201).json(booking);
   } catch (error) {
-    return res.status(getStatusCode(error)).json({
-      error: error.message
-    });
+    return sendError(res, error);
   }
 });
 
@@ -85,9 +94,7 @@ router.delete('/bookings/:id', async (req, res) => {
 
     return res.status(204).send();
   } catch (error) {
-    return res.status(getStatusCode(error)).json({
-      error: error.message
-    });
+    return sendError(res, error);
   }
 });
 

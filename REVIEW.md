@@ -60,4 +60,47 @@ R1 and R2 (Medium) are to be sent privately to the partner and the lecturer, not
 
 ## Replies
 
-Replies to the review of my own project (yelnkn/webdev273223020) go here: each finding fixed (with the commit) or disputed (with evidence). Waiting for my partner's review.
+My partner's review of my project is in `REVIEW.md` of nfarmaki/webdev-273223025; it reviewed my commit
+`aab4c0e`. I checked each finding against my code. Five I fixed test first: the `test(Rn)` commit
+failed in CI (red), then the `fix(Rn)` commit passed (green). One was already fixed before the review
+arrived. Two I accept but have not fixed, with the reason. Two were marked unsure, and I reply to them
+with evidence. I agree with the two false positives.
+
+| Their ID | Finding | Verdict | Test commit (red) | Fix commit (green) | What changed, or why not |
+| --- | --- | --- | --- | --- | --- |
+| R1 | Every signed-in user gets every user's e-mail | Fixed | `21a3e2b` | `93c6cab` | "All bookings" now says "You" or "Another student"; no other user's e-mail or id leaves the server. Staff still see who booked their own labs in the staff panel. `SPEC.md` AC-29 is reworded to match. |
+| R2 | Session cookie not `secure`, no `trust proxy` | Fixed | `158be77` | `1e71bce` | `lib/sessionConfig.js`: the cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` in production; `trust proxy` is 1 in production so the app knows Render's proxy ended HTTPS. |
+| R3 | No CSRF protection | Fixed | `83f84ea` | `11a5be7` | `lib/sameOrigin.js`: any request that changes something is refused with 403 when the browser marks it cross-site (`Sec-Fetch-Site`) or its `Origin` is another host. Together with `SameSite=Lax` (R2). |
+| R4 | Demo accounts with a published password | Accepted, not fixed | none | none | See below. |
+| R5 | No rate limiting on sign-in and registration | Fixed | `b073996` | `d917250` | `lib/attemptLimiter.js`: 5 failed sign-ins per account from one address, or 20 per address, in 15 minutes, then 429; 10 registrations per address per hour. |
+| R6 | Unexpected errors send their raw message | Fixed | `5012fd2` | `8386770` | `routes/bookingRoutes.js` sends a fixed "Internal Server Error" for any error without a known code and logs the real message on the server. |
+| R7 | Sessions are lost on every restart | Accepted, not fixed | none | none | See below. |
+| R8 | Pages and a role check live in route files (unsure) | Disputed | none | none | See below. |
+| R9 | Two zip files of old source are committed | Fixed before the review arrived | none | `8ecc165` | I removed both zips on 14 December, after the reviewed commit and before the review reached me, so there was no failing test to write first. |
+| R10 | The model prompt could be tricked (unsure) | Disputed | none | none | See below. |
+| R11 | Health check gives too little detail (false positive) | Agree, no change | none | none | As they say, a short 503 is the safe choice. |
+| R12 | Focus, labels and contrast (false positive) | Agree, no change | none | none | Measured in a browser for `docs/UI.md`: lowest contrast 5.33:1, 3 px focus outline on every field. |
+
+**R4, accepted, not fixed.** The demo accounts are how the committee and I will show the app at the
+defence on 18 December at the latest, so I keep them until then. I know the risk: anyone who reads the repository can
+sign in as `staff@example.com`, add laboratories, and, after the R1 fix, see who booked the two labs
+that account looks after. After the defence the fix is to read the demo password from an environment
+variable on Render instead of the code. It stays listed as a gap in `READINESS.md`.
+
+**R7, accepted, not fixed.** Low: nobody can read or change data because of it; everyone is signed out
+when the free Render instance restarts. The fix needs a session store in PostgreSQL (a new migration
+and a store class), which is more than I want to change days before the defence. It stays listed in
+`READINESS.md`.
+
+**R8, disputed.** My partner marked it unsure and found no layer skipped. Line 26 of
+`routes/workstationRoutes.js` only decides whether to draw the staff panel; every staff action is
+checked again in `services/staffService.js` (`requireStaff`, which reads the role from the database,
+not the session), and test AC-37 shows a student gets 403 even when calling the staff API directly. Building the
+HTML in the route file is a known structural weakness, already written down in `SPEC.md`; it is not a
+security gap.
+
+**R10, disputed.** The student's text is fenced as data in the prompt, but more importantly the app
+never trusts the model's answer: `services/suggestionService.js` drops windows with impossible, past or
+far-future dates and invalid times, clamps them to opening hours, and decides which workstations are
+free from the real bookings. So "return dates in 1999" produces no suggestion at all. Tests AC-34 cover
+exactly this with a fake client returning such answers.

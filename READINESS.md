@@ -111,39 +111,36 @@ Screenshot: `docs/screenshots/live-network-waterfall.png`.
 | No stack traces to users | done | error handler in `app.js` |
 | Secrets not in Git | done | see section 2 |
 | Google OAuth on the live site | done | on 2026-12-12 the Render callback URL was registered in Google Cloud and "Continue with Google" signed in on https://campuslab-c3lf.onrender.com, both with the owner's account and with an account that is not on the test-user list |
-| Session cookie `secure` | **gap** | `cookie: { secure: false }` in `app.js`, see section 7 |
-| Rate limiting on `/login` | **gap** | none, see section 7 |
+| Session cookie `HttpOnly`, `SameSite=Lax`, `Secure` in production | done | `lib/sessionConfig.js`, `trust proxy` 1 in production; review finding R2, test `tests/review_r2_cookie.test.js` |
+| Requests from other sites (CSRF) refused | done | `lib/sameOrigin.js` returns 403 for cross-site `Sec-Fetch-Site` or a foreign `Origin`; review finding R3, test `tests/review_r3_csrf.test.js` |
+| Rate limiting on `/login` and `/register` | done | `lib/attemptLimiter.js`: 5 failed sign-ins per account and address, 20 per address, per 15 minutes; 10 registrations per address per hour; review finding R5, test `tests/review_r5_ratelimit.test.js` |
+| Other students' e-mails hidden | done | "All bookings" shows "You" or "Another student"; review finding R1, test `tests/review_r1_emails.test.js` |
+| Unexpected errors never shown to the user | done | `routes/bookingRoutes.js` sends a fixed message; review finding R6, test `tests/review_r6_errors.test.js` |
 | Access control between two real accounts on the live site | done | on 2026-12-13, account A (sankolait203) booked Workstation 1 (booking id 3, read with `fetch('/bookings')` in the DevTools console). Signed in as a different account in a private window, `fetch('/bookings/3', {method:'DELETE'})` did not remove it: the booking was still listed for account A afterwards. `DELETE /bookings/7` (no such booking) returned 404 Not Found |
 
 ## 7. Known gaps, ranked by risk
 
-1. **Session cookie is not `secure`, and there is no `trust proxy`** (high). On Render the
-   cookie could also travel over plain HTTP. Fix: `app.set('trust proxy', 1)` and
-   `cookie: { secure: process.env.NODE_ENV === 'production', httpOnly: true, sameSite: 'lax' }`.
-   How I checked: read `app.js`.
-2. **Sessions are kept in memory** (high for reliability). The default `MemoryStore` loses
-   every session on each redeploy or restart and leaks memory. Fix: `connect-pg-simple`
-   with the Neon database. How I checked: no `store` option in `app.js`.
-3. **No rate limiting on `/login` and `/register`** (medium). Passwords can be guessed
-   without limit. Fix: `express-rate-limit` on those two routes.
-4. **"All bookings" shows every user's email to every signed-in user** (medium, privacy).
-   AC-29 asks for it, but it should be staff-only. How I checked: `GET /bookings/all`
-   in `routes/bookingRoutes.js` only checks that someone is signed in.
-5. **Unexpected errors can echo internal messages** (medium). In `routes/bookingRoutes.js`
-   the POST and DELETE handlers return `error.message` for every error, including the
-   500 default, so a raw database message could reach the browser. Fix: send a fixed
-   "Internal Server Error" for anything without a known `error.code`, and log the rest.
-   How I checked: read `getStatusCode` and the `catch` blocks.
-6. **Demo accounts with a known password exist on the live site** (medium). For the
-   defence demo, `student@example.com` and `staff@example.com` are seeded with the
-   password `password123`, so anyone who reads the repository can sign in to the live
-   site as staff and add laboratories. Fix for a real deployment: seed only in
-   development, or read the demo password from an environment variable. How I checked:
-   `data/db.js` seeds both accounts on every start.
-7. **The keyword fallback understands only simple phrasings** (low). When Gemini is slow or
-   down, "next Thursday after 4" is read as "Thursday", whole day. How I checked: AC-33
-   tests list exactly what it understands; a live message ("next 2 days … at night and in
-   the noon") was first misread and is now a test.
+Fixed on 14 December 2026 after the Exercise 5 review (see `REVIEW.md`, Replies): the session
+cookie (R2), other students' e-mails in "All bookings" (R1), no rate limit on sign-in and
+registration (R5), raw error messages (R6), and cross-site requests (R3). What is left:
+
+1. **Demo accounts with a known password exist on the live site** (medium, review R4). For the
+   defence demo, `student@example.com` and `staff@example.com` are seeded with the password
+   `password123`, so anyone who reads the repository can sign in to the live site, including as
+   staff, who can add laboratories and see who booked the two labs that account looks after.
+   Fix after the defence: read the demo password from an environment variable, or seed only in
+   development. How I checked: `data/db.js` seeds both accounts on every start.
+2. **Sessions are kept in memory** (low for safety, review R7). The default `MemoryStore` loses
+   every session on each redeploy or restart. Fix: a PostgreSQL session store with its own
+   migration. How I checked: no `store` option in `app.js`.
+3. **The CSRF guard lets through requests that send neither `Origin` nor `Sec-Fetch-Site`**
+   (low). Every current browser sends at least one of them on a cross-site post, and the
+   `SameSite=Lax` cookie covers older ones. How I checked: `lib/sameOrigin.js` and its tests.
+4. **The rate limits live in memory** (low). They reset on a restart and would not be shared by
+   several servers. How I checked: `lib/attemptLimiter.js`.
+5. **The keyword fallback understands only simple phrasings** (low). When Gemini is slow or
+   down, "next Thursday after 4" is read as "Thursday", whole day. How I checked: AC-33 tests
+   list exactly what it understands.
 
 ## 8. The model feature in production
 

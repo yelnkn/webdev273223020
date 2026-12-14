@@ -11,6 +11,7 @@ const staffRoutes = require('./routes/staffRoutes');
 const availabilityRoutes = require('./routes/availabilityRoutes');
 const { pool } = require('./data/db');
 const { sessionCookie, trustProxy } = require('./lib/sessionConfig');
+const { sameOriginOnly } = require('./lib/sameOrigin');
 
 if (!process.env.SESSION_SECRET) {
   throw new Error('missing SESSION_SECRET: see .env.example');
@@ -19,6 +20,7 @@ if (!process.env.SESSION_SECRET) {
 const app = express();
 app.set('trust proxy', trustProxy());
 
+app.use(sameOriginOnly);
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 

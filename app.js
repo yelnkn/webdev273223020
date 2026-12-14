@@ -10,12 +10,14 @@ const suggestionRoutes = require('./routes/suggestionRoutes');
 const staffRoutes = require('./routes/staffRoutes');
 const availabilityRoutes = require('./routes/availabilityRoutes');
 const { pool } = require('./data/db');
+const { sessionCookie, trustProxy } = require('./lib/sessionConfig');
 
 if (!process.env.SESSION_SECRET) {
   throw new Error('missing SESSION_SECRET: see .env.example');
 }
 
 const app = express();
+app.set('trust proxy', trustProxy());
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
@@ -34,7 +36,7 @@ app.use(session({
   secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
-  cookie: { secure: false }
+  cookie: sessionCookie()
 }));
 
 // The site root sends people to the right starting page.

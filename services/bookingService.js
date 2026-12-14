@@ -106,6 +106,17 @@ async function listAllBookings() {
   return await bookingRepository.getAllBookings();
 }
 
+// "All bookings" as one student sees it (review finding R1): their own bookings are marked
+// "You", everyone else's "Another student". No other user's e-mail or id leaves the server;
+// staff see who booked their own labs through staffService instead.
+async function listAllBookingsFor(viewerId) {
+  const bookings = await bookingRepository.getAllBookings();
+  return bookings.map(({ user_id: ownerId, booked_by: email, ...booking }) => ({
+    ...booking,
+    booked_by: ownerId === viewerId ? 'You' : 'Another student'
+  }));
+}
+
 async function cancelBooking({ bookingId, userId }) {
   if (!userId || !bookingId) {
     const error = new Error('User ID and Booking ID are required');
@@ -134,5 +145,6 @@ module.exports = {
   createBooking,
   listUserBookings,
   listAllBookings,
+  listAllBookingsFor,
   cancelBooking
 };

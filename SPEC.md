@@ -153,7 +153,7 @@ The workstation page HTML is generated directly inside routes/workstationRoutes.
 - [AC-26] An unauthenticated user attempting to cancel a booking receives HTTP 401 Unauthorized.
 - [AC-27] Successful cancellation of a booking returns HTTP 204 No Content.
 - [AC-28] The UI allows an authenticated user to create and cancel bookings, and displays loading, empty, and error states.
-- [AC-29] Authenticated users can view all bookings with laboratory, workstation, date, time, and booking-owner email, with filters by laboratory and date.
+- [AC-29] Authenticated users can view all bookings with laboratory, workstation, date and time, with filters by laboratory and date; each booking says "You" or "Another student" instead of the owner's e-mail (review finding R1: e-mails are visible only to staff, for their own labs, in the staff view).
 - [AC-30] The system seeds additional named laboratories with one workstation each, without creating duplicates on subsequent initialization.
 
 ### Slice 4: Staff, availability, MCP and migrations

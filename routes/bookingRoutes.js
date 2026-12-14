@@ -56,7 +56,7 @@ router.get('/bookings/all', async (req, res) => {
   }
 
   try {
-    const bookings = await bookingService.listAllBookings();
+    const bookings = await bookingService.listAllBookingsFor(req.session.user.id);
     return res.status(200).json(bookings);
   } catch (error) {
     return res.status(500).json({ error: 'Internal Server Error' });

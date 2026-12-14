@@ -1152,7 +1152,7 @@ router.get('/workstations', async (req, res) => {
 
     <section class="panel all-bookings-panel" aria-labelledby="allBookingsHeading">
       <h2 class="panel-heading" id="allBookingsHeading">All bookings</h2>
-      <p class="panel-description">See reservations across every laboratory, including who made each booking.
+      <p class="panel-description">See reservations across every laboratory, including which ones are yours.
       </p>
 
       <div class="booking-filters">

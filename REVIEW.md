@@ -56,7 +56,7 @@ None. My manual pass checked:
 
 ## Reported privately
 
-R1 and R2 (Medium) were sent privately to the partner and the lecturer on 14 December 2026, not as public issues.
+R1 and R2 (Medium) were sent privately to the partner on 14 December 2026, not as public issues.
 
 ## Replies
 

@@ -40,7 +40,17 @@ It prints one line per check. Fix the failures yourself: the agent may explain a
 <!-- The exact command, so the lecturer can run your server too. -->
 ```bash
 node mcp-server/server.js
+# with the booking tools (they need DATABASE_URL and a student account)
+MCP_USER_EMAIL=student@example.com MCP_USER_PASSWORD=password123 npm run --silent mcp
+```
 
+## Now: the project's MCP server
+
+Since Exercise 3 this server also has five booking tools (`mcp-server/bookingTools.js`):
+`list_workstations`, `check_availability`, `list_my_bookings`, `book_workstation` and
+`cancel_my_booking`. Each one calls the same service function as its HTTP route and acts as the one
+student account given in `MCP_USER_EMAIL` and `MCP_USER_PASSWORD`; it refuses staff accounts. The
+transcript below is from Exercise 1, when only the lecture tools existed.
 
 ## Session transcript
 $ node mcp-server/server.js

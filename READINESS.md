@@ -47,7 +47,7 @@ need an action on an outside dashboard (Render, Neon, Google Cloud) and are not 
   run `env -u SESSION_SECRET npm start` locally to see it fail.
 - Secrets search: `git grep` for Google API keys (`AIza…`), OAuth secrets (`GOCSPX-…`),
   Postgres URLs with passwords and `sk-…` keys over the working tree **and** inside
-  `campuslab-repo.zip` / `campuslab-changes.zip` found nothing. Limitation: the history
+  `campuslab-repo.zip` / `campuslab-changes.zip` (two old archives, removed from the repository on 2026-12-14) found nothing. Limitation: the history
   check was done on a shallow clone; run `git log -p | grep -E "AIza|GOCSPX-|neon.tech"`
   on a full clone before the defence.
 

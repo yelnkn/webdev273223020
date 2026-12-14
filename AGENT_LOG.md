@@ -104,3 +104,10 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
 - Delegated: Claude read the code (routes, services, repositories, MCP tools, model client, migrations), scanned the full git history for secrets, and loaded the partner's front end in headless Chromium with a stubbed API to measure contrast and touch targets. Nothing was run against the partner's live site and nothing was pushed to their repository.
 - Output: seven candidate findings saved outside the repository (`review-pass-claude.md`), each with a file and line and a way to reproduce it, plus a list of areas checked and found fine. The verdicts and severities are mine to decide after reproducing each finding.
 - Went wrong: `npm audit` and a local Postgres run could not happen in the agent's workspace (no network for packages, no Docker); both are left for my own manual pass in the Codespace.
+
+## 2026-12-14 · Exercise 5: Gemini CLI review pass and triage
+- Goal: The first, independent agent pass on nfarmaki/webdev-273223025 at c41190eb, then my own triage of both passes into REVIEW.md.
+- Delegated: Gemini CLI (gemini-3.5-flash-lite, API key) with the skeptical-reviewer prompt, in a Codespace on the partner's repository, with their `.gemini/settings.json` moved aside. Every request to run a command or edit a file was declined.
+- Discarded session: the first attempt on the whole repository read about 20 files and then hit the free-tier limit of 250,000 input tokens per minute (236,603 input, 800 output tokens); `gemini-2.5-pro` was refused as no longer available. Cancelled and re-run in two smaller parts.
+- Output: one finding (login timing, cited at line 79; the code is at line 84) and "no actionable vulnerabilities" for the MCP and infrastructure code, which missed the unrevocable tokens. It also read the partner's REVIEW.md although the prompt said not to.
+- Triage: I checked every finding of both passes in the partner's code myself and gave the verdicts and severities in REVIEW.md (6 confirmed, 2 unsure, 0 false positives). `npm audit`: 0 vulnerabilities. Claude formatted REVIEW.md from my verdicts and evidence.

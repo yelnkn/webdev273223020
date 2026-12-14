@@ -56,7 +56,7 @@ None. My manual pass checked:
 
 ## Reported privately
 
-R1 and R2 (Medium) are to be sent privately to the partner and the lecturer, not as public issues. Not sent yet.
+R1 and R2 (Medium) were sent privately to the partner and the lecturer on 14 December 2026, not as public issues.
 
 ## Replies
 
@@ -80,6 +80,16 @@ with evidence. I agree with the two false positives.
 | R10 | The model prompt could be tricked (unsure) | Disputed | none | none | See below. |
 | R11 | Health check gives too little detail (false positive) | Agree, no change | none | none | As they say, a short 503 is the safe choice. |
 | R12 | Focus, labels and contrast (false positive) | Agree, no change | none | none | Measured in a browser for `docs/UI.md`: lowest contrast 5.33:1, 3 px focus outline on every field. |
+
+**Checked again on the live site** (https://campuslab-c3lf.onrender.com, 14 December 2026, my own
+account, single requests, after Render deployed the fixes):
+
+- R2: in DevTools → Application → Cookies, `connect.sid` is marked HttpOnly, Secure and SameSite=Lax.
+- R1: "All bookings" shows "You" for my booking and "Another student" for the others, with no e-mail addresses.
+- R3: booking a workstation from the app's own page still works (the cross-site guard does not block it).
+- Not about a finding, but seen on the way: three AI suggestion calls timed out after 12 seconds
+  (Render log: "Booking suggestion model failed: The operation was aborted due to timeout"), and the
+  keyword fallback answered each time, as designed.
 
 **R4, accepted, not fixed.** The demo accounts are how the committee and I will show the app at the
 defence on 18 December at the latest, so I keep them until then. I know the risk: anyone who reads the repository can

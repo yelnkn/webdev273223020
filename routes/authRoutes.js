@@ -1,5 +1,6 @@
 
 const express = require('express');
+const { createAttemptLimiter } = require('../lib/attemptLimiter');
 const crypto = require('crypto');
 const { OAuth2Client } = require('google-auth-library');
 const router = express.Router();
@@ -673,8 +674,26 @@ router.get('/register', (req, res) => {
   res.status(200).send(renderRegisterPage());
 });
 
+// Review finding R5: limits on guessing passwords and on creating accounts.
+// 5 failed sign-ins per account from one address, 20 per address over all accounts,
+// in 15 minutes; 10 registrations per address per hour.
+const MINUTE = 60 * 1000;
+const accountFailures = createAttemptLimiter({ max: 5, windowMs: 15 * MINUTE });
+const addressFailures = createAttemptLimiter({ max: 20, windowMs: 15 * MINUTE });
+const registrations = createAttemptLimiter({ max: 10, windowMs: 60 * MINUTE });
+
+const minutes = (ms) => Math.max(1, Math.ceil(ms / MINUTE));
+
 router.post('/register', async (req, res) => {
   const { email, password } = req.body;
+
+  const registerWait = registrations.retryAfterMs(req.ip);
+  if (registerWait > 0) {
+    return res.status(429).send(
+      renderRegisterPage(`Too many registrations from your network. Try again in ${minutes(registerWait)} min.`)
+    );
+  }
+  registrations.record(req.ip);
 
   if (!email || !password) {
     return res.status(400).send(
@@ -858,10 +877,19 @@ router.post('/login', async (req, res) => {
     return res.status(400).json({ message: 'Email and password required' });
   }
 
+  const accountKey = `${req.ip}|${String(email).trim().toLowerCase()}`;
+  const loginWait = Math.max(accountFailures.retryAfterMs(accountKey), addressFailures.retryAfterMs(req.ip));
+  if (loginWait > 0) {
+    const message = `Too many sign-in attempts. Try again in ${minutes(loginWait)} min.`;
+    if (isForm) return res.status(429).send(renderLoginPage(message));
+    return res.status(429).json({ message });
+  }
+
   try {
     const user = await authService.authenticate(email, password);
 
     if (user) {
+      accountFailures.clear(accountKey);
       req.session.user = user;
 
       if (isForm) {
@@ -870,6 +898,9 @@ router.post('/login', async (req, res) => {
 
       return res.status(200).json({ message: 'Login successful', user });
     }
+
+    accountFailures.record(accountKey);
+    addressFailures.record(req.ip);
 
     if (isForm) {
       return res.status(401).send(

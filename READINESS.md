@@ -35,7 +35,7 @@ need an action on an outside dashboard (Render, Neon, Google Cloud) and are not 
 | `GOOGLE_CLIENT_ID` | for Google sign-in | `routes/authRoutes.js`, `services/authService.js` | Google sign-in is disabled; email/password still works |
 | `GOOGLE_CLIENT_SECRET` | for Google sign-in | `routes/authRoutes.js` | same as above |
 | `GOOGLE_REDIRECT_URI` | for Google sign-in | `routes/authRoutes.js` | same as above; in production it is `<live URL>/auth/google/callback` |
-| `GEMINI_API_KEY` | no | `routes/suggestionRoutes.js` → `lib/geminiClient.js` | no model client is created; booking suggestions use the keyword fallback and say so on screen |
+| `GEMINI_API_KEY` | no | `lib/suggestions.js` → `lib/geminiClient.js` | no model client is created; booking suggestions use the keyword fallback and say so on screen |
 | `GEMINI_MODEL` | no | same | defaults to `gemini-3.7-flash` |
 | `MCP_USER_EMAIL`, `MCP_USER_PASSWORD` | only for the MCP server, not on Render | `mcp-server/server.js` | the booking tools answer with an error; the lecture tools still work |
 
@@ -149,7 +149,8 @@ registration (R5), raw error messages (R6), and cross-site requests (R3). What i
   windows; the app checks the real bookings and offers up to six free workstation slots,
   each bookable with one click. The model never decides availability, so it cannot
   invent a free workstation. Code: `lib/geminiClient.js` (the only file naming the
-  provider), `services/suggestionService.js`, `routes/suggestionRoutes.js`.
+  provider), `lib/suggestions.js` (wires the client to the service), `services/suggestionService.js`,
+  and `routes/suggestionRoutes.js`, which only handles the HTTP request and never touches the provider.
 - What data leaves the app: only the student's message (at most 300 characters),
   today's date and weekday, the time zone and the opening hours are sent to Google.
   No email address, user id, name or booking data is sent. How I checked: test AC-36
@@ -183,7 +184,7 @@ registration (R5), raw error messages (R6), and cross-site requests (R3). What i
   and 13:00 on 14 December). How I checked: the live dashboard showed "Suggested by the AI
   assistant from your message". Screenshot: `docs/screenshots/live-suggestions-gemini.png`.
   Known limit: with four windows the six-slot cap left out the evening of 14 December. Tests never call the provider: under
-  `NODE_ENV=test` the route creates no client.
+  `NODE_ENV=test` `lib/suggestions.js` creates no client.
 
 ## 9. The MCP server in production
 

@@ -117,3 +117,8 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
 - Delegated: Claude wrote one regression test per finding (`tests/review_r1…r6`), pushed it alone and checked CI went red for exactly that test, then wrote the fix and checked CI went green: R6 (fixed error message), R2 (cookie and trust proxy, `lib/sessionConfig.js`), R3 (cross-site guard, `lib/sameOrigin.js`), R1 (no other students' e-mails in All bookings), R5 (sign-in and registration limits, `lib/attemptLimiter.js`). No existing test was changed.
 - My decisions: R4 (demo password) and R7 (sessions in memory) accepted but not fixed before the defence, with the reasons in REVIEW.md; R8 and R10 disputed with evidence; R9 was already fixed; R11 and R12 agreed as false positives. R1 changes what students see, so AC-29 in SPEC.md was reworded.
 - Went wrong: in the red run for R3, the fourth test failed only because the third test's cross-site sign-out was not yet blocked and signed the test user out; with the fix all four pass. The cloud workspace restarted once mid-way; nothing was lost.
+
+## 2026-12-15 · Final checks before the defence
+- Goal: Run every course check before the defence.
+- Found: `checks/ex3.mjs` failed "the model call lives outside the HTTP layer": `routes/suggestionRoutes.js` created the Gemini client itself. Claude moved that wiring into `lib/suggestions.js`; the route now only handles the request and calls the service. Behaviour is unchanged; the suggestion tests still pass.
+- Results: ex2 32/32, ex3 17/18 and ex4 31/33 in the agent's workspace (the remaining failures need the test database or internet, which CI and the Codespace have), ex5 16/16, MCP check 12/12.

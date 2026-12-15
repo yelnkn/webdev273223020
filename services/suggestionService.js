@@ -1,6 +1,7 @@
 // Booking suggestions: "I'm free this weekend afternoon" -> bookable time slots.
 //
-// The model only reads the student's words and turns them into time windows. Which
+// The model (Google Gemini, called through lib/geminiClient.js and wired up in
+// lib/suggestions.js) only reads the student's words and turns them into time windows. Which
 // workstations are actually free is decided here, against the real bookings, so the
 // model can never invent availability (SPEC.md, "The model feature"). When there is no
 // model, or it fails, times out or answers nonsense, a simple keyword parser takes over

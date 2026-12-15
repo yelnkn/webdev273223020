@@ -17,7 +17,6 @@ The application also includes an AI assistant that helps the student choose a ti
 
 ## Decisions I can defend
 
-
 - Stack: I chose Node.js and Express for the backend because they allow me to build the server and REST API using JavaScript.
 For the frontend I used HTML, CSS and JavaScript instead of a large frontend framework because the course asked for plain HTML.
 I did choose something differently and it was sqlite but I found out that the data will wipe every restart with render so I moved to postgres on neon per the lab instructions, what could change my mind is that If the frontend became much more complex, I would consider React
@@ -38,7 +37,7 @@ The acceptance criteria in  SPEC.md use IDs such as AC-1 and AC-24. The test nam
 
 ## What is wrong with it
 
-1 Demo accounts: seeded demo accounts use a known password and should not remain enabled in a real production system. Session storage: the default Express MemoryStore is not suitable for a production application with multiple instances or restarts. 2 A persistent session store would be better. 3 AI fallback: the keyword fallback understands common expressions but cannot interpret every possible way a person describes their availability.
+1 Demo accounts: seeded demo accounts use a known password and should not remain enabled in a real production system. 2 Session storage: the default Express MemoryStore is not suitable for a production application with multiple instances or restarts. A persistent session store would be better. 3 AI fallback: the keyword fallback understands common expressions but cannot interpret every possible way a person describes their availability.
 
 ## The thing in this repository I did not write and cannot explain
 
